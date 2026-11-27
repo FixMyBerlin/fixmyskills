@@ -60,6 +60,8 @@ ls ~/.bun/install/cache/links/ | wc -l
   **Fix:** Omit bunfig from image install `COPY` (or `BUN_INSTALL_GLOBAL_STORE=0`). [bun-install.md](bun-install.md).
 - **Cause:** Netlify SSR / function `Cannot find package '…'` under `/var/task`  
   **Fix:** Give Netlify its own install config — [bun-install.md](bun-install.md#netlify-ssr-and-function-packaging). Do **not** reach for the missing package or `--linker=hoisted` first.
+- **Cause:** Netlify `UnknownLockfileVersion` / "Unknown lockfile version" in "Install dependencies"  
+  **Fix:** Netlify's default Bun is older than the one that wrote `bun.lock`. Set `BUN_VERSION` in `netlify.toml` — [bun-install.md](bun-install.md#netlify-ssr-and-function-packaging).
 
 **Smoke test:** [bunfig.toml.template](../examples/bunfig.toml.template) + `slugify` in a temp dir → `readlink node_modules/.bun/slugify@…` should hit `cache/links/`.
 

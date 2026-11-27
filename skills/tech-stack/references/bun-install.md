@@ -24,8 +24,11 @@ Load for global store setup, Vite dev with globalStore, phantom deps, Docker ima
 ```toml
 # netlify.toml
 [build.environment]
+BUN_VERSION = "1.4.4" # the local Bun version
 BUN_FLAGS = "--frozen-lockfile --config=bunfig.netlify.toml"
 ```
+
+**`BUN_VERSION` is required.** Netlify's build image defaults to an older Bun (1.3.12 in November 2026). It cannot read a `bun.lock` written by Bun 1.4 (`"lockfileVersion": 3`) and fails within seconds with `UnknownLockfileVersion` in "Install dependencies". GitHub CI and the local build stay green. Set it to the Bun version that writes the lockfile, and raise it with the next Bun upgrade.
 
 `--config` replaces the project `bunfig.toml` instead of merging, so Netlify gets a project-local tree while `bunfig.toml` keeps `globalStore` for local/dev. No `--linker=hoisted` needed.
 
