@@ -22,6 +22,9 @@ PBF_DIR="${OSM_PBFS_DIR:-$HOME/Development/_osm-pbfs}"; ls -lh "$PBF_DIR"
 
 Folder missing → read [references/setup.md](references/setup.md) first.
 
+In a project, also run `grep -s OSM_PBFS_DIR .env.example .env`: listed in
+`.env.example` but not set in `.env` → see "Ask the user first".
+
 ## Rules
 
 1. Symlink, never copy, a PBF from the cache into a repo.
@@ -61,3 +64,8 @@ How it works, failures and limits:
 - The project holds a real (not symlinked) copy: offer to replace it with a
   symlink; delete the duplicate only after they confirm, with `trash`, not `rm`.
 - The user wants a private copy: follow that.
+- The project's `.env.example` lists `OSM_PBFS_DIR` (the project's own opt-in
+  to read extracts from the cache, e.g. tilda-geo mounts it read-only into
+  Docker processing; not the shell variable) but its `.env` does not set it:
+  ask once whether to add `OSM_PBFS_DIR=<absolute path of $PBF_DIR>` to `.env`.
+  Never edit `.env.example`; if they decline, drop it.
