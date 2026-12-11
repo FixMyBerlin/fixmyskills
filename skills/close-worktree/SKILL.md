@@ -35,7 +35,7 @@ targets one worktree.
 - [ ] Step 4: Preserve keepable untracked files onto develop
 - [ ] Step 5: Rebase onto develop, fast-forward develop
 - [ ] Step 6: Stop and remove the worktree's own runtime (dev server, Docker stack)
-- [ ] Step 7: Remove worktree + delete local feature branch
+- [ ] Step 7: Remove worktree + delete local feature branch (or "When the worktree stays")
 - [ ] Step 8: Summarize and point user at the develop checkout
 ```
 
@@ -240,6 +240,23 @@ git -C <develop-checkout> branch -d <feature-branch>
 
 Confirm with `git worktree list` and `git branch` that both are gone.
 
+Ignored build folders go with it.
+
+## When the worktree stays
+
+When the close ends for this session and a linked worktree stays (PR or
+upstream kept, non-FF land, user keeps it), delete its rebuildable folders.
+Not while you wait for an answer, not after Step 2's review abort, never in the
+primary checkout. Skip it if `lsof -d cwd | grep -F <worktree-path>` lists a
+process or the worktree's Docker stack is up.
+
+```bash
+git -C <worktree-path> ls-files -oi --exclude-standard --directory | grep -E '(^|/)(node_modules|target|\.venv|\.next)/$'
+```
+
+Skip a `target` without a sibling `Cargo.toml` and a `.venv` without a
+lockfile. Delete the rest with `rm -rf "<worktree-path>/<folder>"`.
+
 ## Step 8: Summary
 
 Use this shape (adapt facts; keep terse):
@@ -258,7 +275,8 @@ N `<feature>` commits. `develop` is now at `<short-sha>` (ahead of
 
 **Cleanup**
 
-- Removed worktree `<worktree-name>`
+- Removed worktree `<worktree-name>` (or: worktree kept, deleted `<folders>`;
+  restore with `bun install` / `cargo build` / `uv sync`)
 - Deleted local branch `<feature>`
 - Docker stack `<stack-id>`: removed containers, volume, network — or what was
   kept and why
@@ -277,6 +295,7 @@ Continue in `<develop-checkout-path>` on `develop`.
 - Do not copy secrets or worktree-only stack config onto develop.
 - Docker: remove only resources named after this worktree's stack; ask before
   deleting a volume whose content is not reproducible; never prune globally.
+- Kept worktree: delete only git-ignored rebuildable folders.
 - Stop for human review on dirty trees (after finish-work), related stashes, an
   upstream/open PR, or non-FF lands.
 
