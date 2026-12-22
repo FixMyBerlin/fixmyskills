@@ -47,7 +47,7 @@ Copy [examples/astro.config.example.mjs](examples/astro.config.example.mjs) to `
 - `ASTRO_ENABLE_KEYSTATIC`: adds `keystatic()`. Keep it `false` for static production builds.
 - `ASTRO_USE_NETLIFY_ADAPTER`: adds the Netlify adapter for the CMS host. Its SSR functions need their own Bun install config: skill `tech-stack` → `references/bun-install.md#netlify-ssr-and-function-packaging`.
 
-Use `output: 'static'`.
+Use `output: 'static'`; the Keystatic routes render on demand through the adapter.
 
 Each deploy target has an env example:
 
@@ -101,14 +101,14 @@ To add a local collection:
 
 The Keystatic `path` must match the folder on disk. The collection key is camelCase: `homepageFacts` → `src/content/homepageFacts/`.
 
-| Type            | Keystatic                                        | Astro loader                   | Files                       |
-| --------------- | ------------------------------------------------ | ------------------------------ | --------------------------- |
-| MDX collection  | `collection`, `format: { contentField: 'body' }` | `loader(basePath, 'mdx')`      | `*.mdx`                     |
-| YAML collection | `collection`, no `contentField`                  | `loader(basePath, 'yaml')`     | `*.yaml`                    |
-| JSON collection | `collection`, `format: { data: 'json' }`         | `loader(basePath, 'json')`     | `*.json`                    |
-| Singleton       | `singleton`, one folder                          | read `getEntry(name, 'index')` | `index.mdx` or `index.yaml` |
+| Type            | Keystatic                                        | Astro loader                                           | Files                       |
+| --------------- | ------------------------------------------------ | ------------------------------------------------------ | --------------------------- |
+| MDX collection  | `collection`, `format: { contentField: 'body' }` | `loader(basePath, 'mdx')`                              | `*.mdx`                     |
+| YAML collection | `collection`, no `contentField`                  | `loader(basePath, 'yaml')`                             | `*.yaml`                    |
+| JSON collection | `collection`, `format: { data: 'json' }`         | `loader(basePath, 'json')`                             | `*.json`                    |
+| Singleton       | `singleton`, one folder                          | `loader(basePath, 'mdx')`, registered in `collections` | `index.mdx` or `index.yaml` |
 
-A singleton can write several files into its folder. Load each part on its own:
+A singleton can write several files into its folder. Read each part on its own with `getEntry(name, id)`:
 
 ```
 src/content/homepage/

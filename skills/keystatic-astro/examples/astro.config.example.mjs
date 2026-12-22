@@ -7,8 +7,8 @@
 // `bun run build` — based on `.env`: CMS host (Keystatic + adapter) vs static production host (no Keystatic)
 // `bun run build:local && bun run serve` — test the static production build locally
 //
-// Astro v5+ removed `output: 'hybrid'`. Use `output: 'static'` (default). On-demand routes use an adapter
-// and `export const prerender = false` where needed. See https://docs.astro.build/en/guides/on-demand-rendering/
+// Use `output: 'static'` (default). On-demand routes use an adapter and `export const prerender = false`
+// where needed. See https://docs.astro.build/en/guides/on-demand-rendering/
 
 import mdx from '@astrojs/mdx'
 import netlify from '@astrojs/netlify'
