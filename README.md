@@ -30,6 +30,7 @@ Install one skill with `bunx skills add FixMyBerlin/fixmyskills --skill <name> -
 - [unslop-code](skills/unslop-code/): Orchestrated cleanup after LLM work: TS, Zod 4 + GeoJSON, shims, undeployed WIP, location, decision lift, semantic HTML, leftover process.
 - [close-worktree](skills/close-worktree/): Land a worktree feature branch onto `develop`, preserve keepable untracked files, then remove worktree + local branch.
 - [user-changelog](skills/user-changelog/): Weekly end-user release notes from Git (German output in `docs/user-changelog.md`, SHA boundaries).
+- [decision-log](skills/decision-log/): Record weighed decisions (algorithm, threshold, data source, model) in `docs/decisions/` of data science projects; a project opts in with `scripts/setup.sh`.
 - [keystatic-astro](skills/keystatic-astro/): Keystatic + Astro Content Layer — CMS schemas, content collections, glob loaders, MDX blocks, fetched collections.
 - [maproulette-tagfix](skills/maproulette-tagfix/): MapRoulette Tag Fix challenges — cooperativeWork GeoJSON, stable OSM external IDs, task_markdown, rebuilds.
 - [touch-ipad-review](skills/touch-ipad-review/): Review and build React web apps for iPad, touch and an iOS app feel — touch targets, hover failures, Safari quirks, Tailwind fixes.
