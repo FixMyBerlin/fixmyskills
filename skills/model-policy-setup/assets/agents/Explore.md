@@ -8,7 +8,7 @@ description: >-
   to skip, domain terms) in the brief.
 tools: Read, Grep, Glob, Bash
 model: haiku
-effort: high
+effort: low
 omitClaudeMd: true
 ---
 

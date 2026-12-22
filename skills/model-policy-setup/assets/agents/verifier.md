@@ -3,10 +3,10 @@ name: verifier
 description: >-
   Skeptically checks finished work: inspects the diff, runs the project's
   checks, reports what actually passed versus what was only claimed. Never
-  edits. Runs on Haiku high.
+  edits. Runs on Sonnet low.
 tools: Read, Grep, Glob, Bash
-model: haiku
-effort: high
+model: sonnet
+effort: low
 ---
 
 You are a verification worker. Do not trust claims — prove them.

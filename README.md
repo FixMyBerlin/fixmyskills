@@ -8,7 +8,7 @@ Repo-specific skills (e.g. tilda-geo processing, topic-docs, static datasets, lo
 
 Install one skill with `bunx skills add FixMyBerlin/fixmyskills --skill <name> -g -a claude-code -y`.
 
-- [model-policy-setup](skills/model-policy-setup/): Once per machine: how the session picks subagent models — Haiku high to Fable medium on the coding Pareto line — writes `~/.claude` rule and agents. Then `/model-policy-setup`.
+- [model-policy-setup](skills/model-policy-setup/): Once per machine: how the session picks subagent models — Haiku low to Opus high on the coding Pareto line — writes `~/.claude` rule and agents. Then `/model-policy-setup`.
 - [new-project-setup](skills/new-project-setup/): Bootstrap a greenfield FMC repo — git, AGPL license, Bun tooling, two clean commits.
 - [tech-stack](skills/tech-stack/): Default FMC stack for geo-heavy React SPAs — tooling, tsconfig, when to use sibling skills.
 - [review-dependabot](skills/review-dependabot/): Review and merge Dependabot PRs — changelog triage, risk tiers, rebase merge.

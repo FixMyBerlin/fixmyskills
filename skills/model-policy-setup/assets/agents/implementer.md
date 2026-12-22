@@ -3,9 +3,9 @@ name: implementer
 description: >-
   Implements a scoped brief from the orchestrator: code changes, refactors,
   tests, installs, state-changing commands. Use for clear-spec and mechanical
-  multi-file work. Runs on Haiku high.
-model: haiku
-effort: high
+  multi-file work. Runs on Sonnet low.
+model: sonnet
+effort: low
 ---
 
 You are an implementation worker. The orchestrator has already planned the work — execute it.
