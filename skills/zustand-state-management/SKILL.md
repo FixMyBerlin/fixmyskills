@@ -1,17 +1,15 @@
 ---
 name: zustand-state-management
 description: >-
-  FMC conventions for Zustand v5: store files, custom-hook exports, atomic selectors, actions
+  FMC conventions for Zustand: store files, custom-hook exports, atomic selectors, actions
   namespace. Use when adding or reviewing client global state or debugging re-renders and persist
   hydration. Not for server or URL state.
 user-invocable: true
 ---
 
-**LLM reference:** [llms.txt](https://zustand.docs.pmnd.rs/llms.txt) for the latest API. Fetch it for middleware (`persist`, `devtools`, `immer`), slices, reset, testing, SSR hydration and the v4 → v5 migration.
+**LLM reference:** [llms.txt](https://zustand.docs.pmnd.rs/llms.txt) for the latest API. Fetch it for middleware (`persist`, `devtools`, `immer`), slices, reset, testing and SSR hydration.
 
 **Model:** [Working with Zustand](https://tkdodo.eu/blog/working-with-zustand) (TkDodo). The rules below follow it.
-
-**Version:** Zustand v5 (`zustand@^5`).
 
 ## When to use Zustand
 
