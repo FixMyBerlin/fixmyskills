@@ -8,43 +8,27 @@ user-invocable: true
 
 # TanStack Start + Better Auth
 
-Single skill for **library configuration** and **Start-specific wiring** in FMC apps (TILDA, Trassenscout migration, etc.).
+Better Auth configuration and its TanStack Start wiring in FMC apps (TILDA, Trassenscout).
 
-## When to apply
+## References
 
-- Creating or changing `betterAuth()` / `createAuthClient()` config
-- Mounting `/api/auth/*`, `tanstackStartCookies()` plugin, OAuth sign-in routes
-- `beforeLoad` gates, `endpointAuth`, session in server functions or API handlers
-- Public vs protected server functions (`public*.functions.ts` naming)
-- API key + session dual auth on automation endpoints
+- [auth.md](references/auth.md): file layout, auth route, cookies, session helpers, sign-in, where to enforce auth, API keys.
+- [endpoint-auth-lint.md](references/endpoint-auth-lint.md): the Oxlint rules that make auth the first statement of every boundary (Trassenscout).
+- [better-auth-config.md](references/better-auth-config.md): `betterAuth()` options, CLI, sessions, plugins, gotchas.
 
-## References (read as needed)
+Upstream docs: [better-auth.com/docs](https://better-auth.com/docs) · [llms.txt](https://better-auth.com/llms.txt)
 
-| Topic                                                     | File                                                                 |
-| --------------------------------------------------------- | -------------------------------------------------------------------- |
-| TanStack routes, cookies, session helpers, TILDA patterns | [references/auth.md](references/auth.md)                             |
-| Trassenscout auth lint pattern                            | [references/endpoint-auth-lint.md](references/endpoint-auth-lint.md) |
-| betterAuth options, DB, plugins, sessions, hooks          | [references/better-auth-config.md](references/better-auth-config.md) |
+## Rules
 
-**Live docs:** [better-auth.com/docs](https://better-auth.com/docs) · [llms.txt](https://better-auth.com/llms.txt)
-
-## Related skills
-
-- `tanstack-router-conventions` — `validateSearch`, search serialization, loaders + Query
-- `tanstack-start-conventions` — layout, `.server.ts` / `.functions.ts`, boundaries, SSR
-- `playwright-skill` — E2E stubbed auth (TILDA)
-
-## Non-negotiable rules
-
-1. Session helpers always receive `headers: Headers` from the current request.
-2. Route `beforeLoad` does not call DB/session directly — server functions + `getRequestHeaders()`.
-3. Use official `tanstackStartCookies()` as the **last** plugin; verify no client-bundle leak after `better-auth` version changes ([auth.md](references/auth.md)).
-4. `/api/auth/$` and other handler-only API routes: `ssr: false` (skill `tanstack-start-conventions` → `references/selective-ssr.md`).
-5. API routes: auth inside each handler (no route-level `beforeLoad`).
-6. Admin/role checks with cookie cache: `getSession({ query: { disableCookieCache: true } })`.
-7. Compare API secrets with timing-safe equality.
-8. **Two layers:** `beforeLoad` = route UX only; `endpointAuth` / guards = data boundary. Never rely on `beforeLoad` alone.
-9. **No auth middleware for route guarding** — use layout `beforeLoad`. Global auth middleware breaks public RPCs (`public*.functions.ts`, `getSessionForRouteFn`) and is not the FMC auth-route pattern.
+1. Session helpers take `headers: Headers` from the current request.
+2. Route `beforeLoad` reads the session through a server function that calls `getRequestHeaders()`. It never calls the DB or session helpers directly.
+3. `tanstackStartCookies()` is the last plugin. After a `better-auth` upgrade, check the client bundle for leaks ([auth.md](references/auth.md)).
+4. `/api/auth/$` and other handler-only API routes set `ssr: false` (skill `tanstack-start-conventions` → `references/selective-ssr.md`).
+5. API routes check auth inside each handler, not in a route `beforeLoad`.
+6. Admin and role checks bypass the cookie cache: `getSession({ query: { disableCookieCache: true } })`.
+7. Compare API secrets with a timing-safe comparison.
+8. Auth has two layers. `beforeLoad` handles route UX only. `endpointAuth` and guards protect the data. `beforeLoad` alone is never enough, because anyone can call a server function directly.
+9. Guard routes with layout `beforeLoad`, not with auth middleware. Global auth middleware breaks the public RPCs (`public*.functions.ts`, `getSessionForRouteFn`).
 
 ## Quick patterns
 
@@ -60,10 +44,12 @@ const headers = getRequestHeaders()
 await endpointAuth.admin(headers)
 ```
 
-## Setup snapshot
+## Setup
 
-1. `betterAuth()` in `auth.server.ts` (Prisma/Drizzle adapter, plugins)
-2. `createAuthClient()` with matching client plugins
-3. `/api/auth/$` → `auth.handler(request)` (cookies via `tanstackStartCookies()` plugin)
-4. `session.server.ts` helpers taking `Headers`
-5. CLI migrate/generate after plugin changes — details in [better-auth-config.md](references/better-auth-config.md)
+1. `betterAuth()` in `auth.server.ts` (Prisma or Drizzle adapter, plugins).
+2. `createAuthClient()` with the matching client plugins.
+3. `/api/auth/$` → `auth.handler(request)`; cookies through the `tanstackStartCookies()` plugin.
+4. `session.server.ts` helpers that take `Headers`.
+5. Run the CLI `migrate` / `generate` after plugin changes ([better-auth-config.md](references/better-auth-config.md)).
+
+Related skills: `tanstack-start-conventions` (file boundaries, SSR), `tanstack-router-conventions` (search, loaders), `playwright-skill` (E2E with stubbed auth).

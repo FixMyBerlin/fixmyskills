@@ -1,187 +1,80 @@
 # Better Auth configuration
 
-Library reference for `betterAuth()` / `createAuthClient()`. For TanStack Start mounting, cookies, and route protection, see [auth.md](auth.md).
+FMC choices and version-sensitive facts for `betterAuth()` / `createAuthClient()`. TanStack Start mounting, cookies and route protection: [auth.md](auth.md). For the full API, read [better-auth.com/docs](https://better-auth.com/docs) or [llms.txt](https://better-auth.com/llms.txt); it changes between versions, so check it against the app's installed `better-auth`.
 
-**Latest API:** [better-auth.com/docs](https://better-auth.com/docs) and [llms.txt](https://better-auth.com/llms.txt).
+## Setup
 
----
-
-## Setup workflow
-
-1. Install: `bun add better-auth` (the version comes from the app's `package.json`)
-2. Set env vars (see below)
-3. Create server auth module (`auth.server.ts`) with database + config
-4. Mount handler in your framework (TanStack Start: [auth.md](auth.md))
-5. Run `bunx @better-auth/cli@latest migrate` or `generate` for Prisma/Drizzle
-6. Verify: `GET /api/auth/ok` → `{ "status": "ok" }`
-
----
+```bash
+bun add better-auth # version: see the app's package.json
+# auth.server.ts with database + config; mount the handler (auth.md)
+bunx @better-auth/cli@latest generate # Prisma/Drizzle schema; `migrate` for the built-in adapter
+# check: GET /api/auth/ok → { "status": "ok" }
+```
 
 ## Environment variables
 
-**Better Auth defaults:**
+Better Auth reads `BETTER_AUTH_SECRET` (at least 32 chars, `openssl rand -base64 32`) and `BETTER_AUTH_URL` (public origin). Set `secret` / `baseURL` in the config only when these are absent.
 
-- `BETTER_AUTH_SECRET` — min 32 chars (`openssl rand -base64 32`)
-- `BETTER_AUTH_URL` — public app origin
+FMC apps (e.g. TILDA) often use app-specific names:
 
-Only set `secret` / `baseURL` in config when env vars are absent.
-
-**FMC TanStack apps (e.g. TILDA):** Often use app-specific names instead:
-
-- `SESSION_SECRET_KEY` → `secret`
-- `VITE_APP_ORIGIN` → `baseURL`
-
----
+```ts
+betterAuth({
+  secret: process.env.SESSION_SECRET_KEY,
+  baseURL: process.env.VITE_APP_ORIGIN,
+})
+```
 
 ## CLI
 
-CLI looks for `auth.ts` in `./`, `./lib`, `./utils`, or `./src` (`--config` for custom path).
+The CLI looks for `auth.ts` in `./`, `./lib`, `./utils` or `./src`; pass `--config` for another path. Run it again after adding or changing plugins.
 
-- `bunx @better-auth/cli@latest migrate` — built-in adapter
-- `bunx @better-auth/cli@latest generate` — Prisma/Drizzle schema
-- `bunx @better-auth/cli mcp --claude-code` — docs MCP for Claude Code
-
-Re-run after adding or changing plugins.
-
----
-
-## Core config options
-
-| Option             | Notes                                         |
-| ------------------ | --------------------------------------------- |
-| `appName`          | Optional display name                         |
-| `baseURL`          | Only if `BETTER_AUTH_URL` not set             |
-| `basePath`         | Default `/api/auth`                           |
-| `secret`           | Only if `BETTER_AUTH_SECRET` not set          |
-| `database`         | Required for most features                    |
-| `secondaryStorage` | Redis/KV for sessions & rate limits           |
-| `emailAndPassword` | `{ enabled: true }` to activate               |
-| `socialProviders`  | `{ google: { clientId, clientSecret }, ... }` |
-| `plugins`          | Server plugins array                          |
-| `trustedOrigins`   | CSRF whitelist                                |
-| `onAPIError`       | e.g. `errorURL` for OAuth failure redirects   |
-
----
+```bash
+bunx @better-auth/cli@latest migrate   # built-in adapter
+bunx @better-auth/cli@latest generate  # Prisma/Drizzle schema
+bunx @better-auth/cli mcp --claude-code # docs MCP for Claude Code
+```
 
 ## Database
 
-**Direct:** `pg.Pool`, `mysql2`, `better-sqlite3`, `bun:sqlite`.
+The config uses adapter model names, not SQL table names. Prisma model `User` on table `users` → `modelName: "user"`.
 
-**ORM:** `better-auth/adapters/drizzle`, `prisma`, `mongodb`.
+## Sessions
 
-**Critical:** Config uses adapter **model** names, not SQL table names (Prisma `User` → `users` table → use `modelName: "user"`).
+Where sessions live:
 
----
+1. With `secondaryStorage`, sessions go there by default, not to the DB.
+2. `session.storeSessionInDatabase: true` also writes them to the DB.
+3. With no DB and `cookieCache`, sessions are stateless cookies.
 
-## Session management
+Cookie cache strategies: `compact` (default), `jwt`, `jwe`. The cookie cache omits custom session fields; they are fetched again on read.
 
-**Storage priority:**
+With `cookieCache` on, admin and role gates call `auth.api.getSession({ headers, query: { disableCookieCache: true } })`, so a stale cache cannot grant access.
 
-1. `secondaryStorage` defined → sessions there by default
-2. `session.storeSessionInDatabase: true` → also persist to DB
-3. No DB + `cookieCache` → stateless cookie-only mode
+## Users and accounts
 
-**Cookie cache strategies:** `compact` (default), `jwt`, `jwe`.
+- Registration requires `email` and `name`. Map other column names with `user.fields`.
+- OAuth-only apps often set `account.accountLinking.requireLocalEmailVerified: false`.
+- OAuth-only apps do not turn on global `requireEmailVerification` for sign-in. They use verification only to set `emailVerified` and to drive UI.
+- Change-email mails the current address first, then the new one.
 
-**Options:** `session.expiresIn`, `session.updateAge`, `session.cookieCache.maxAge`, `session.cookieCache.version`.
+## Security
 
-**Privileged checks (FMC):** When `cookieCache` is on, use `auth.api.getSession({ headers, query: { disableCookieCache: true } })` for admin/role gates so stale cache cannot grant access.
-
----
-
-## User & account
-
-**User:** `user.modelName`, `user.fields`, `user.additionalFields`, `user.changeEmail.enabled`, `user.deleteUser.enabled`.
-
-**Account:** `account.accountLinking.enabled`, `trustedProviders`, `allowDifferentEmails`, `requireLocalEmailVerified` (OAuth-only apps often set `false`).
-
-Registration requires `email` and `name` at the framework level; map columns via `user.fields` when your schema differs.
-
----
-
-## Email flows
-
-- `emailVerification.sendVerificationEmail` — required for verification
-- `emailVerification.sendOnSignUp` / `sendOnSignIn`
-- `emailAndPassword.sendResetPassword`
-
-OAuth-only apps: do not enable global `requireEmailVerification` on sign-in; use verification only to flip `emailVerified` and drive UI.
-
----
-
-## Security (`advanced`)
-
-- `useSecureCookies`, `cookiePrefix`
-- `crossSubDomainCookies.enabled`
-- `ipAddress.ipAddressHeaders` — behind proxies
-- `database.generateId` — custom or `"serial"` / `"uuid"` / `false`
-- Avoid `disableCSRFCheck` and `disableOriginCheck` unless you fully understand the risk
-
-**Rate limiting:** `rateLimit.enabled`, `window`, `max`, `storage` (`memory` | `database` | `secondary-storage`).
-
----
-
-## Hooks
-
-**Endpoint:** `hooks.before` / `hooks.after` with `createAuthMiddleware`; `ctx.path`, `ctx.context.session`, `ctx.context.returned`.
-
-**Database:** `databaseHooks.user|session|account.create|update.before/after`.
-
-**Context:** `session`, `secret`, `authCookies`, `password.hash()` / `verify()`, `adapter`, `internalAdapter`, `generateId()`, `tables`, `baseURL`.
-
----
+Keep `disableCSRFCheck` and `disableOriginCheck` off. Behind a proxy, set `advanced.ipAddress.ipAddressHeaders`.
 
 ## Plugins
 
-Prefer subpaths for tree-shaking:
+Import from subpaths for tree-shaking:
 
 ```ts
 import { twoFactor } from 'better-auth/plugins/two-factor'
 import { genericOAuth } from 'better-auth/plugins/generic-oauth'
+// some plugins, e.g. customSession, still come from 'better-auth/plugins'; check the installed version
 ```
 
-Some plugins still export from `better-auth/plugins` (e.g. `customSession`) — match your installed version.
+Mirror server plugins in `createAuthClient({ plugins: [...] })`, e.g. `genericOAuthClient`, `customSessionClient`, `inferAdditionalFields<typeof auth>()`.
 
-**Common:** `twoFactor`, `organization`, `passkey`, `magicLink`, `emailOtp`, `genericOAuth`, `admin`, `apiKey`, `customSession`, …
+Use the client SDK (`better-auth/react`) for browser sign-in. Use server `auth.api.*` where you control headers and cookies ([auth.md](auth.md)).
 
-**Client:** Mirror server plugins in `createAuthClient({ plugins: [...] })` — e.g. `genericOAuthClient`, `customSessionClient`, `inferAdditionalFields<typeof auth>()`.
+`customSession` callbacks may need type assertions for `user.additionalFields`.
 
----
-
-## Client (React)
-
-`createAuthClient` from `better-auth/react` (or `better-auth/client`).
-
-Methods: `signUp.email()`, `signIn.email()`, `signIn.social()`, `signOut()`, `useSession()`, `getSession()`, `revokeSession()`, `revokeSessions()`.
-
-Prefer client SDK for browser sign-in; server `auth.api.*` when you control headers/cookies (see [auth.md](auth.md)).
-
----
-
-## Type safety
-
-`typeof auth.$Infer.Session`, `typeof auth.$Infer.Session.user`.
-
-`createAuthClient<typeof auth>()` across client/server.
-
-`customSession` callbacks may need assertions for `user.additionalFields` — see Better Auth TypeScript docs.
-
----
-
-## Common gotchas
-
-1. Model name vs table name in adapter config
-2. Re-run CLI after plugin schema changes
-3. `secondaryStorage` → sessions not in DB by default
-4. Cookie cache does not include custom session fields — re-fetched on read
-5. Change-email sends to current address first, then new address
-6. `tanstackStartCookies()` must be the **last** plugin (Better Auth warns via `warnIfCookiePluginNotLast`). Bundle safety depends on the Better Auth version in the app's `package.json`; after any Better Auth upgrade, re-run the client-bundle leak check ([auth.md](auth.md))
-
----
-
-## Resources
-
-- [Docs](https://better-auth.com/docs)
-- [TanStack Start integration](https://better-auth.com/docs/integrations/tanstack)
-- [Options reference](https://better-auth.com/docs/reference/options)
-- [GitHub](https://github.com/better-auth/better-auth)
+Upstream: [TanStack Start integration](https://better-auth.com/docs/integrations/tanstack) · [Options reference](https://better-auth.com/docs/reference/options)

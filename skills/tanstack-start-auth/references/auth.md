@@ -1,25 +1,17 @@
 # Auth in TanStack Start (Better Auth)
 
-Route mounting, cookies, session helpers, and protection patterns. For `betterAuth({ ... })` options, plugins, and DB adapters, see [better-auth-config.md](better-auth-config.md).
+Auth route, cookies, session helpers and protection patterns. `betterAuth({ ... })` options, plugins and DB adapters: [better-auth-config.md](better-auth-config.md).
 
----
+## File layout
 
-## 1. File layout (FMC)
+- **Server config**: `src/server/auth/auth.server.ts`
+- **Session helpers**: `src/server/auth/session.server.ts`
+- **Server functions for routes**: `src/server/auth/auth.functions.ts`
+- **Client**: `src/components/shared/auth/auth-client.ts` (or `src/lib/auth-client.ts`)
+- **Auth API route**: `src/routes/api/auth.$.ts`
+- **Sign-in entry**: `src/routes/api/sign-in.<provider>.ts`
 
-| Role                  | Typical path                                                              |
-| --------------------- | ------------------------------------------------------------------------- |
-| Server config         | `src/server/auth/auth.server.ts`                                          |
-| Session helpers       | `src/server/auth/session.server.ts`                                       |
-| Server fns for routes | `src/server/auth/auth.functions.ts`                                       |
-| Client                | `src/components/shared/auth/auth-client.ts` (or `src/lib/auth-client.ts`) |
-| Auth API route        | `src/routes/api/auth.$.ts`                                                |
-| Sign-in entry         | `src/routes/api/sign-in.<provider>.ts`                                    |
-
----
-
-## 2. Mount handler and cookies
-
-Use Better Auth's official **`tanstackStartCookies()`** plugin as the **last** entry in `plugins` (Better Auth warns via `warnIfCookiePluginNotLast`). The route just mounts `auth.handler`.
+## Handler and cookies
 
 ```ts
 // auth.server.ts
@@ -27,7 +19,7 @@ import { tanstackStartCookies } from 'better-auth/tanstack-start'
 
 export const auth = betterAuth({
   ...options,
-  plugins: [...appPlugins, tanstackStartCookies()], // cookies plugin LAST
+  plugins: [...appPlugins, tanstackStartCookies()], // must be last; Better Auth warns otherwise
 })
 ```
 
@@ -47,123 +39,90 @@ export const Route = createFileRoute('/api/auth/$')({
 })
 ```
 
-> **Version caveat.** The Better Auth version comes from the app's `package.json`. Whether the plugin loads `@tanstack/react-start/server` via a **dynamic** `await import(...)` (server-only) or a static import (client leak) depends on the version. After any Better Auth upgrade, re-run the client-bundle leak check: build, then grep client chunks (`.output/public/assets/*.js`) for `react-start/server`/Prisma/server markers. If a leak returns, forward cookies manually in a `*.server.ts` handler.
+Client-bundle leak check: depending on the Better Auth version, the plugin imports `@tanstack/react-start/server` dynamically (server only) or statically (leaks into the client). After every Better Auth upgrade, build and search the client chunks:
 
----
+```bash
+grep -lE 'react-start/server|prisma' .output/public/assets/*.js # also grep other server-only markers
+```
 
-## 3. Session helpers
+If a leak returns, forward the cookies by hand in a `*.server.ts` handler.
 
-All helpers take `headers: Headers` from the current request (`getRequestHeaders()` or `request.headers`).
+## Session helpers
 
 ```ts
 export async function getSession(headers: Headers) {
   return auth.api.getSession({ headers })
 }
 
+// for admin and role checks while session.cookieCache is on
 export async function getFreshSession(headers: Headers) {
-  return auth.api.getSession({
-    headers,
-    query: { disableCookieCache: true },
-  })
+  return auth.api.getSession({ headers, query: { disableCookieCache: true } })
 }
 ```
 
-Use **`getFreshSession`** (or equivalent) for **admin / role** checks when `session.cookieCache` is enabled.
+Pass headers from `getRequestHeaders()` or `request.headers`. Wrap these in `getAppSession`, `requireAuth`, `requireAdmin`, which return the app's session shape (user id, role, …).
 
-Expose `getAppSession`, `requireAuth`, `requireAdmin` as thin wrappers returning app-shaped session (user id, role, etc.).
+## Sign-in and OAuth
 
----
+- The user-facing sign-in is its own route, e.g. `/api/sign-in/osm`, with a `callbackURL` search param: `redirect({ to: '/api/sign-in/osm', search: { callbackURL: location.href } })`.
+- Providers often use `genericOAuth` + `genericOAuthClient` instead of `socialProviders`.
+- Set `onAPIError.errorURL` in `betterAuth` so OAuth errors land on an app page, not the default HTML at `/api/auth/error`.
+- Reject `callbackURL` values that start with `/api/auth`, `/api/sign-in` or an error route.
+- Client plugins match the server: `genericOAuthClient`, `customSessionClient`, `inferAdditionalFields<typeof auth>()`.
 
-## 4. Sign-in and OAuth (FMC / TILDA)
+## Where to enforce auth
 
-- **Auth API:** `/api/auth/*` → `auth.handler`
-- **User-facing sign-in:** dedicated route e.g. `/api/sign-in/osm` with `callbackURL` search param; `redirect({ to: '/api/sign-in/osm', search: { callbackURL: location.href } })`
-- **Provider:** often `genericOAuth` + `genericOAuthClient`, not built-in `socialProviders` only
-- **OAuth errors:** `onAPIError.errorURL` in `betterAuth` config → app error page (not default HTML at `/api/auth/error`)
-- **Callback safety:** block dangerous `callbackURL` prefixes (`/api/auth`, `/api/sign-in`, error routes)
+Auth has two layers, and each needs its own check:
 
-Client plugins must match server: `genericOAuthClient`, `customSessionClient`, `inferAdditionalFields<typeof auth>()`.
+- **Route UX** (redirects, guest-only pages, layout gates): `beforeLoad` on parent layout routes, through route server functions. It does not protect `createServerFn` calls, because a client can POST to any server function without visiting the route.
+- **Data boundary** (private reads and writes, API handlers): `endpointAuth.*` or guards in `*.server.ts` and API handlers. This is the actual enforcement.
 
----
+### Route UX: `beforeLoad`
 
-## 5. Where to enforce auth (two layers)
+- Put auth in layout `beforeLoad`. Use no request middleware, pathname allowlists or function middleware for route auth.
+- Open routes stay open: they sit outside the auth layouts (e.g. `_content`, public survey layouts) or use a guest-only `beforeLoad`.
+- Redirect: a server function in `beforeLoad` → `throw redirect({ to: signInUrl, search: { callbackURL } })`.
+- Soft gate: `beforeLoad` returns `isAuthorized`; the page or loader branches on it.
+- `beforeLoad` calls server functions that call `getRequestHeaders()` and the session helpers (skill `tanstack-start-conventions` → client-server-boundaries).
+- Optionally return `{ session }` from `beforeLoad` and extend `RouterContext`, so child routes get a typed session without fetching again.
 
-TanStack treats **route UX** and the **data boundary** as separate concerns. Both matter; neither replaces the other.
+Trassenscout's route server functions are `routeSessionFn`, `routeAdminFn` and `routeProjectFn` in `src/server/auth/auth.functions.ts`.
 
-| Layer             | Purpose                                   | FMC pattern                                                | Does _not_ protect                |
-| ----------------- | ----------------------------------------- | ---------------------------------------------------------- | --------------------------------- |
-| **Route UX**      | Redirects, guest-only pages, layout gates | `beforeLoad` on parent layout routes via route server fns  | Direct `createServerFn` RPC calls |
-| **Data boundary** | Private reads/writes, API handlers        | `endpointAuth.*` / guards in `*.server.ts` or API handlers | Nothing — this is enforcement     |
+### Data boundary: server functions and API handlers
 
-A user can POST to any `createServerFn` without visiting a protected route. **`beforeLoad` alone is not a security boundary.**
-
-### Route UX — `beforeLoad`, not middleware
-
-- **Use `beforeLoad` on layout routes** for route auth UX. Do not use global request middleware, pathname allowlists, or TanStack function middleware as the route-auth solution.
-- **Open routes stay open** by omitting auth layouts (e.g. `_content`, public survey layouts) or using guest-only `beforeLoad`
-- **Patterns:**
-  - **Redirect:** server fn in `beforeLoad` → `throw redirect({ to: signInUrl, search: { callbackURL } })`
-  - **Soft gate:** `beforeLoad` returns `isAuthorized`; UI branches in page/loader
-- **`beforeLoad` must not** call session/DB directly — use **server functions** that call `getRequestHeaders()` then session helpers (see `tanstack-start-conventions` → client-server-boundaries)
-- **Optional:** return `{ session }` from `beforeLoad` for route context; extend `RouterContext` if child routes need typed access without re-fetching
-
-Trassenscout codifies this with route server fns such as `routeSessionFn`, `routeAdminFn`, and `routeProjectFn` in `src/server/auth/auth.functions.ts`. Those functions redirect for page UX; they are not replaced by middleware.
-
-### Data boundary — server functions and API handlers
-
-- **Default (FMC):** first statement is `endpointAuth.session(headers)`, `endpointAuth.admin(headers)`, `endpointAuth.projectRole(...)`, or a project-specific guard in **`*.server.ts`**
-- **Server-side only:** `auth.api.getSession({ headers })` — never client-only `useSession()` for access control
-- **API routes:** auth inside each handler (no route `beforeLoad`)
-- **Lintable shape:** Trassenscout uses a custom ESLint rule so the boundary decision is the first statement. See [endpoint-auth-lint.md](endpoint-auth-lint.md).
-
-TanStack function middleware may become an opt-in data-boundary abstraction for individual `createServerFn` exports later, but it is not the FMC route-auth pattern and should not be recommended for route guarding.
+- The first statement is `endpointAuth.session(headers)`, `endpointAuth.admin(headers)`, `endpointAuth.projectRole(...)` or a project guard in `*.server.ts`.
+- Check access with `auth.api.getSession({ headers })` on the server, never with the client's `useSession()`.
+- API routes check auth inside each handler.
+- Trassenscout lints that the first statement is this auth decision ([endpoint-auth-lint.md](endpoint-auth-lint.md)).
 
 ### Public server functions
 
-Unauthenticated RPCs use the **`public*.functions.ts`** filename (e.g. `publicSurveys.functions.ts`, `publicInvite.functions.ts`). Pair with `public*.server.ts` or guarded logic in `.server.ts` (rate limits, token validation). Never attach auth middleware to these exports.
+Unauthenticated RPCs live in `public*.functions.ts` files (e.g. `publicSurveys.functions.ts`, `publicInvite.functions.ts`). Their logic in `public*.server.ts` or `.server.ts` validates tokens and rate-limits. They get no auth middleware. The same holds for `getSessionForRouteFn`, which returns `null` when logged out.
 
-Session probe for route guards (`getSessionForRouteFn`) returns `null` when logged out — also must **not** use auth middleware.
+## Typical protection
 
----
+- **Public home**: optional redirect. `beforeLoad` reads the post-sign-in cookie; no auth required.
+- **Admin layout**: admin only. Parent `beforeLoad` with `getFreshSession` / `getIsAdminFn`.
+- **Resource page**: public plus member view. `beforeLoad` puts `isAuthorized` in context.
+- **API routes**: per handler. `endpointAuth.session(request.headers)` or an API key; no route `beforeLoad`.
 
-## 6. Typical protection matrix
+## API keys
 
-| Area          | Protection        | Pattern                                                                   |
-| ------------- | ----------------- | ------------------------------------------------------------------------- |
-| Public home   | Optional redirect | `beforeLoad` reads post–sign-in cookie; no auth required                  |
-| Admin layout  | Admin only        | Parent `beforeLoad` + `getFreshSession` / `getIsAdminFn`                  |
-| Resource page | Public + member   | `beforeLoad` → `isAuthorized` in context                                  |
-| API routes    | Per-handler       | `endpointAuth.session(request.headers)` or API key; no route `beforeLoad` |
+Some automation endpoints accept a session or a shared API key.
 
----
+- Compare with `crypto.timingSafeEqual` on equal-length buffers.
+- Read the key from a header (`Authorization: Bearer …` or `x-api-key`), never from the query string, because query strings end up in server and proxy logs.
+- A valid key allows the request; otherwise the session and role rules apply.
 
-## 7. API keys (automation)
+## Checklist
 
-Some endpoints accept **session OR** shared API key.
-
-- Compare with `crypto.timingSafeEqual` (equal-length buffers)
-- Accept the API key in a request header only (e.g. `Authorization: Bearer …` or `x-api-key`), never as a query-string parameter — query strings end up in server and proxy logs
-- Valid key → allow; else session/role rules
-
----
-
-## 8. Checklist
-
-- [ ] New admin page under `/admin` → parent layout `beforeLoad` if present
-- [ ] New protected nested route → inherit parent `beforeLoad` / context
-- [ ] New session API route → `endpointAuth.session` / `endpointAuth.admin` in handler
+- [ ] New admin page under `/admin` → parent layout `beforeLoad`, if one exists
+- [ ] New protected nested route → inherits the parent `beforeLoad` and context
+- [ ] New session API route → `endpointAuth.session` / `endpointAuth.admin` in the handler
 - [ ] New script API route → timing-safe API key, then session fallback
-- [ ] New **protected** server function → `endpointAuth.*` / guard in `*.server.ts`
-- [ ] New **public** server function → `public*.functions.ts`; no auth middleware; validate tokens/rate-limit in `.server.ts`
-- [ ] Data mutation/read touching private data → enforce at handler/data-boundary layer even if route has `beforeLoad`
-
----
-
-## 9. Gaps to watch
-
-1. Pass **current** request headers into every session call
-2. Admin/role checks with cookie cache → `disableCookieCache: true`
-3. Redirect cookie names stay in sync with auth config
-4. E2E: stubbed session cookies — see `playwright-skill` / tilda-geo `app/tests/`
-5. Global auth middleware breaks public RPCs and `getSessionForRouteFn` — do not use it for FMC route auth
-6. `src/start.ts` without `createCsrfMiddleware()` drops auto CSRF — add it explicitly if you create `start.ts` for other reasons
+- [ ] New protected server function → `endpointAuth.*` or a guard in `*.server.ts`
+- [ ] New public server function → `public*.functions.ts`; token validation and rate limits in `.server.ts`
+- [ ] Code that reads or writes private data → checks auth at the data boundary, even under a route with `beforeLoad`
+- [ ] Redirect cookie names match the auth config
+- [ ] E2E tests stub session cookies (skill `playwright-skill`, tilda-geo `app/tests/`)
+- [ ] A new `src/start.ts` adds `createCsrfMiddleware()`; without it the automatic CSRF protection is gone
