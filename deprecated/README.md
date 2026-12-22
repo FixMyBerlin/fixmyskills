@@ -25,3 +25,4 @@ bunx skills remove tanstack-start-migration -g -y
 | `tanstack-start-migration` | FMC Next.js → TanStack Start migrations are complete                           | `tanstack-start-conventions`, `react-dev`              |
 | `agent-orchestration`      | FMC moved from Cursor to Claude Code; Grok workers and `cursor-agent` are gone | `model-policy` (user-level subagent models and effort) |
 | `unslop-text`              | Folded into `unslop-code` (text pass in phase 10), deprecated 2026-10-21       | `unslop-code`                                          |
+| `academic-research`        | Not used in any session since it was added; deprecated 2026-12-19              | —                                                      |
