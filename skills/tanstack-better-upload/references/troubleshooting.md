@@ -26,7 +26,7 @@
 - **404 on POST**: client `api` differs from the TanStack route path.
 - **Unknown route**: client `route` differs from the key in `routes: { upload: ... }`.
 - **CORS error on PUT**: fix the S3 bucket CORS, not the app CORS.
-- **401/403**: the handler checks auth before `handleRequest`; the POST is same-origin, so cookies are sent.
+- **401/403**: check that the handler's auth runs before `handleRequest`, and that the POST is same-origin so cookies are sent.
 - **Dev 404 on `<img src="/api/...">`, production works**: add `forwardApiRequestsPastViteAssetMiddleware` ([serving-uploads.md](serving-uploads.md)).
 - **0-byte file fails**: the route has `multipart: true`.
 

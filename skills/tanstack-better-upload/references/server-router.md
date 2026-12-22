@@ -20,7 +20,7 @@ export function createUploadRouter(options: CreateUploadRouterOptions) {
           // auth, validation, key generation
           return {
             generateObjectInfo: ({ file }) => ({
-              key: `${rootFolder}/${keyPrefix}/${crypto.randomUUID()}/${sanitize(file.name)}`,
+              key: `${rootFolder}/${keyPrefix}/${crypto.randomUUID()}/${sanitizeKey(file.name)}`,
               metadata: { userId: String(userId), source: 'uploadDropzone' },
             }),
             // bucketName: override per request
@@ -42,7 +42,7 @@ route({
   maxFiles: 10, // enforced on the server
   maxFileSize: 50 * 1024 * 1024, // bytes per file
   fileTypes: ['image/*', 'application/pdf'], // MIME allowlist
-  multipart: true, // required above 5 GB, optional below; 0-byte files then fail
+  // multipart: true, // only for files above 5 GB; 0-byte files then fail
   partSize: 50 * 1024 * 1024, // multipart chunk size, default 50 MB
 })
 ```
@@ -63,7 +63,7 @@ Reason: `handleRequest` catches `RejectUpload` and returns HTTP 400 with `{ erro
 
 In trassenscout, `uploadErrorResponse` is only a catch-all for unexpected and auth errors. A wrapper like it must return the same `{ error: { message } }` shape. The client cannot parse a bare `{ error: 'string' }` and shows a generic message.
 
-`onAfterSignedUrl` runs after the URLs exist; its `files` include `objectInfo`. Use it for logging and side effects that must not block the client.
+`onAfterSignedUrl` runs after the URLs exist; its `files` include `objectInfo`. Use it for logging and side effects that need not block the client.
 
 ## Client metadata
 

@@ -75,7 +75,7 @@ import { handleProjectUploadRoute } from '@/server/uploads/upload-route-handlers
 import { endpointAuth } from '@/server/auth/endpointAuth.server'
 
 export const Route = createFileRoute('/api/$projectSlug/upload/')({
-  ssr: false, // API routes: ssr: false, no validateSearch, no server-only import
+  ssr: false, // API routes: ssr: false, no validateSearch, no `import '@tanstack/react-start/server-only'` marker in API route files
   server: {
     handlers: {
       POST: ({ request, params }) => {
