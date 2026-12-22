@@ -2,8 +2,8 @@
 name: fuzz-hardening
 description: >-
   Harden an FMC Bun + TypeScript app with fast-check fuzz tests in Vitest: find untrusted input,
-  write harnesses, fix crashes, keep regressions, wire into CI. Use for "fuzz", "harden", "property
-  tests" or edge-case crashes.
+  write harnesses, fix crashes. Use for "fuzz", "harden", "property tests", server functions, API
+  routes, search params, GeoJSON or upload parsing.
 user-invocable: true
 ---
 
@@ -19,7 +19,7 @@ Keep these unless the project breaks an assumption:
 - **Runner**: the existing Vitest setup. Files are `*.fuzz.test.ts` next to the code under test. The project's `test-run` script picks them up; `vitest run .fuzz.` runs only them.
 - **Level**: call the function, Zod schema or handler directly, not over HTTP. Thousands of runs per second, no server, deterministic.
 - **Runs**: `numRuns: 100` in every test run. A `test-fuzz` script runs `FUZZ_RUNS=20000`. PR CI stays fast; the deep run is opt-in.
-- **Not used**: coverage-guided fuzzers (Jazzer.js, libFuzzer, AFL) are Node-native and do not fit Vitest/Bun. HTTP fuzzers like Schemathesis need an OpenAPI spec, which FMC apps lack.
+- **Not used**: coverage-guided fuzzers (Jazzer.js, libFuzzer, AFL) need their own runner and do not fit Vitest/Bun. HTTP fuzzers like Schemathesis need an OpenAPI spec, which FMC apps lack.
 
 Harness code, generators and the invariant catalog: [references/harness-patterns.md](references/harness-patterns.md). Load it at step 3.
 
