@@ -1,6 +1,6 @@
 # Effects: anti-patterns and alternatives
 
-The naming table is in `SKILL.md`. Standard cases follow [You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect). This file holds the FMC rules and examples.
+The naming list is in `SKILL.md`. Standard cases follow [You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect). This file holds the FMC rules and examples.
 
 ## 1. Derived values
 

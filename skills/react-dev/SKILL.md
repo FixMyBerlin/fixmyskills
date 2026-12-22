@@ -1,9 +1,9 @@
 ---
 name: react-dev
 description: >-
-  React 19 + TypeScript in FMC apps: typed components, hooks and events, React Compiler memoization,
-  useEffect discipline. Use when typing components or writing or reviewing useEffect and derived
-  state. Not for routing or server code.
+  React 19 + TypeScript in FMC apps: typed components and events, Compiler memoization, useEffect and
+  useEffectEvent discipline. Use for typing components, reviewing useEffect or derived state, oxlint
+  React Compiler rules. Not for routing or server code.
 user-invocable: true
 ---
 
@@ -16,7 +16,7 @@ user-invocable: true
 - **React 19**: `ref` is a normal prop. No new `forwardRef`, `useFormState` or `useActionState`. Forms use TanStack Form.
 - **React Compiler**: On in every app build. It memoizes for you.
 - **Memoization**: Add `useMemo`, `useCallback` or `memo` only when profiling or a lint rule asks for it.
-- **Lint**: Oxlint `react` plugin with its native Compiler rules, plus `'react/unsupported-syntax': 'error'`. No `eslint-plugin-react-hooks`.
+- **Lint**: Oxlint `react` plugin with its native Compiler rules (`react/set-state-in-effect`, `react/immutability`, …), plus `'react/unsupported-syntax': 'error'`. No `eslint-plugin-react-hooks`.
 - **Data fetching**: Route loaders + React Query, never a `useEffect` fetch (skill `tanstack-router-conventions`).
 - **Server I/O**: Skill `tanstack-start-conventions`. This skill covers components only.
 
@@ -79,7 +79,7 @@ The Compiler can change when an effect re-runs. Fix the effect (deps, split, `us
 Use it when an effect must stay subscribed but reads the latest props or state. Example: [effects.md §7](references/effects.md#7-useeffectevent-for-non-reactive-effect-logic).
 
 - Name it like an event: `onConnected`, `onTick`. Not `onMount` or `onUpdate`.
-- Call it only from Effects. Never call it during render, in event handlers or pass it as a prop.
+- Call it only from Effects or other Effect Events. Never call it during render or in event handlers, and never pass it as a prop.
 - Leave it out of the dependency array. Never use it to hide a dependency that should re-run the Effect.
 
 ## `use()`

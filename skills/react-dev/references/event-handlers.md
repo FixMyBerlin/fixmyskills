@@ -17,6 +17,6 @@ Use the `*EventHandler<T>` types:
 
 ```typescript
 type ToolbarButtonProps = {
-  onClick?: React.MouseEventHandler<HTMLButtonElement>
+  onSelect?: React.MouseEventHandler<HTMLButtonElement>
 } & React.ComponentPropsWithoutRef<'button'>
 ```
