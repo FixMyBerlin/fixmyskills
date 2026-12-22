@@ -1,6 +1,6 @@
 # Zod 4 audit (unslop-code)
 
-Read this in Phase 2 before spawning the implementer. Phase 1 (TypeScript) ran first; pick up its why-keeps whose root fix is a parse. Fetch [https://zod.dev/llms.txt](https://zod.dev/llms.txt) for current Zod 4 APIs. FMC pin and router usage: skill `tech-stack` (Validation: Zod 4) and `tanstack-router-conventions` → `params-search-ui-routes.md`.
+Phase 2. Start from the Phase 1 why-keeps whose root fix is a parse. Current Zod 4 APIs: [zod.dev/llms.txt](https://zod.dev/llms.txt). Router usage (`validateSearch`, no `zodValidator()`): skill `tanstack-router-conventions` → `params-search-ui-routes.md`.
 
 ## Where Zod belongs
 
@@ -10,7 +10,7 @@ Untrusted or boundary data: `JSON.parse`, env, cookies, headers, URL / search, F
 
 ## Contract from known data
 
-Make the contract clear so we do not over-check for every possible case. Look at what the input actually is from what we know about the data (writer, persisted shape, API we own).
+Schema the input as we know it (who writes it, the persisted shape, an API we own), not every case imaginable.
 
 | Do                                                         | Do not                                               |
 | ---------------------------------------------------------- | ---------------------------------------------------- |
@@ -20,11 +20,11 @@ Make the contract clear so we do not over-check for every possible case. Look at
 | `safeParse` when you must return 4xx / fallback            | `parse` then catch-all that hides contract bugs      |
 | Zod 4 APIs from current docs (`import { z } from 'zod'`)   | Zod 3-only APIs, `@tanstack/zod-adapter`             |
 
-**Example:** `tokenFromAuthJson`. If our code writes `{ token: string }`, schema that. Do not also accept `access_token`, nested `data.session`, or empty objects unless something in **this** repo still produces them.
+**Example:** `tokenFromAuthJson` (`src/utils/auth.ts`, if present). If our code writes `{ token: string }`, schema that. Accept `access_token`, a nested `data.session` or empty objects only if something in this repo still produces them.
 
 ## GeoJSON
 
-Nobody hand-writes GeoJSON. Three layers, each with an owner:
+Never hand-write GeoJSON. Each need has one owner:
 
 | Need                            | Use                                                                          |
 | ------------------------------- | ---------------------------------------------------------------------------- |
@@ -34,14 +34,14 @@ Nobody hand-writes GeoJSON. Three layers, each with an owner:
 
 `@types/geojson` and per-function `@turf/*` imports are the FMC defaults (skill `tech-stack`).
 
-Do not write the object by hand:
+Not:
 
 ```ts
 const geometry = { type: 'Point' as const, coordinates: [lng, lat] }
 const fc = { type: 'FeatureCollection', features } as GeoJSON.FeatureCollection
 ```
 
-Use the helper. It returns a correctly typed value, so the `as const` and the cast both disappear:
+Yes; the helper returns a typed value, so `as const` and the cast disappear:
 
 ```ts
 import { featureCollection, point } from '@turf/helpers'
@@ -56,9 +56,9 @@ For data crossing a boundary (API response, WASM string, uploaded file, `localSt
 const parsed = FeatureCollectionSchema.parse(JSON.parse(raw))
 ```
 
-Check what the repo already has before writing a schema — `rg -n -e 'featureCollection\(' -e "from '@turf" -e 'GeoJSON\.' -e 'FeatureCollectionSchema'`. Reuse the app's helper or schema. Do not add a new GeoJSON validation library when the app has one, and do not hand-roll `z.object({ type: z.literal('Point'), … })` next to an existing schema.
+Reuse the app's existing helper or schema (the third Search line finds them). Add no new GeoJSON validation library, and do not hand-roll `z.object({ type: z.literal('Point'), … })` next to an existing schema.
 
-Type-only GeoJSON (React props, a value a parent already parsed) stays a why-not — `@types/geojson` is enough.
+Type-only GeoJSON (React props, a value a parent already parsed) is a why-not: `@types/geojson` is enough.
 
 ## Why-not (record, do not convert)
 

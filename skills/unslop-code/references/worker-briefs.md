@@ -1,215 +1,78 @@
 # Worker briefs (unslop-code)
 
-Orchestrator: paste the matching brief into an implementer subagent (model and effort: see the Models table in [SKILL.md](../SKILL.md)). Paste the explore briefs into `Explore`. Fill `<base>` (`develop` or `main`), repo root, and skill name. Each implementer runs skill `clean-commits` for **one** commit when it changed files; skip commit when there is nothing to land.
+Paste the Explore brief into `Explore` and the implementer brief into `implementer` (models: see [SKILL.md](../SKILL.md) → Models). Fill in `<base>`, the repo root and the skill name. Prepend this common block to every brief:
 
-Every brief means the **merge-base** range `<base>...HEAD`, never `<base>` alone. Repo-wide `rg` is discovery only: intersect with `git diff --name-only <base>...HEAD` and work the branch files first.
+> Range: `<base>...HEAD` (merge-base), never `<base>` alone. Repo-wide `rg` is discovery only: intersect the hits with `git diff --name-only <base>...HEAD` and work the branch files first. Do not change public API or behavior silently. Stay inside this phase's scope. If the phase finds nothing, say so and make no commit. Implementers: commit this phase only, as one commit via skill `clean-commits`. Return instead of implementing: unclear behavior changes and the phase's ask items, each as a stand-alone question with context; optional, style or "maybe" items as **secondary**; decision-hierarchy items that need design as **decision-lift follow-ups**.
 
-Every brief also carries the same guardrails: do not change public API or behavior silently, do not touch files outside the phase's scope, and if the phase turns up nothing, say so and skip the commit instead of inventing work.
+Explore briefs end with "Do not edit."
 
-Unclear **behavior** change, deploy status, colocate vs shared, decision lift, or merge-ready leftover cleanup: report it; do not implement (orchestrator AskUserQuestion — question must stand alone with context). Optional / style / "maybe" items: return as **secondary**; do not implement. Decision-hierarchy items that need design: return as **decision-lift follow-ups**.
+## Phase 1: TypeScript
 
----
+- **Explore:** Run the Search in skill `unslop-code` → `references/typescript.md`. List extra return types, `as` casts, `else if` chains on a union, and `default:` in switches on unions.
+- **Implementer:** Read skill `unslop-code` → `references/typescript.md` and apply it. Stay inside TypeScript, since Phase 2 (Zod) runs next and must not undo your work: no schemas, no `z.infer` aliases, no GeoJSON interfaces or hand-built `{ type: 'Point' as const, … }`. When the root fix is a runtime parse or a GeoJSON helper, keep the `as` with a why-keep. Report all why-keeps and mark those for Phase 2.
 
-## Explore: Phase 1 (TypeScript)
+## Phase 2: Zod
 
-Find extra return types, `as` casts, `else if` chains on a union, and `default:` in switches vs `<base>` and repo-wide. See [typescript.md](typescript.md) search. Do not edit.
+- **Explore:** Run the Search in skill `unslop-code` → `references/zod-audit.md`. List runtime validation and hand-rolled type checks at boundaries (`JSON.parse`, `as SomeType` on unknown, `typeof` / `instanceof` guards, `process.env`) with file:line and whether the value is untrusted. Also list hand-written GeoJSON and the GeoJSON helpers and schemas the app already imports.
+- **Implementer:** Read skill `unslop-code` → `references/zod-audit.md` and https://zod.dev/llms.txt, and apply them. Start from Phase 1's why-keeps. For each site, convert or write a one-line why-not. Reuse the app's existing GeoJSON helpers and schemas. Report conversions and why-nots.
 
-```bash
-rg -n -g '*.ts' -g '*.tsx' -e ' as ' -e 'satisfies ' -e 'else if' -e 'default:'
-```
+## Phase 3: Re-exports
 
-## Implementer: Phase 1 (TypeScript)
+- **Explore:** Find pass-through re-exports. Mark each as a likely LLM shim (an old path re-exports a moved module) or an intentional barrel (package index, documented feature API). Also flag files that `import { foo }` from a sibling and then `export { foo }`.
 
-Read skill `unslop-code` → `references/typescript.md`.
+  ```bash
+  rg -n -g '*.ts' -g '*.tsx' -e 'export \{[^}]+\} from' -e 'export \* from'
+  ```
 
-Remove explicit return types unless the code gets too complex without them. Prefer inferred types; force types in place (`const foo: Foo = …`, param) if needed. Remove `as` unless too complex without them; fix the issue at the root. Prefer `satisfies` over `as` whenever possible, at `as` sites only (`return foo as Foo`, `const foo = someOtherVar as Foo`) — a type annotation is not a cast, so leave `const foo: Foo = …` alone. Prefer `switch` over `if` / `else if` on a union. Trust TS exhaustiveness: no `default` and no fake default.
+- **Implementer:** Point every import at the real module and delete the shim. Keep only intentional public barrels. Ask if unsure.
 
-Stay inside TypeScript — Phase 2 (Zod) runs next and must not have to undo your work. Add no schemas, no `z.infer` aliases, no duplicate GeoJSON interfaces, and no hand-built `{ type: 'Point' as const, … }`. When the root fix is a runtime parse or a GeoJSON helper, keep the `as` with a why-keep and list it for Phase 2.
+## Phase 4: Legacy
 
-Then clean-commits commit this phase only. Report why-keeps (marking the ones Phase 2 should take) and secondary items.
+- **Explore:** Note for each hit whether production data or URLs back the old path.
 
----
+  ```bash
+  rg -n -i -g '*.ts' -g '*.tsx' -g '*.md' -e 'legacy' -e 'migration' -e 'compat' -e 'deprecated' -e 'shim' -e 'backwards' -e 'old format' -e 'old path'
+  ```
 
-## Explore: Phase 2 (Zod)
+- **Implementer:** Question every legacy, migration or compat path and confirm it is required. New features need no migrations or legacy paths. Delete shims that exist only because an LLM was cautious. Keep on-disk session formats and URL contracts that other systems still send. Migration files and the deploy question belong to Phase 4b; do not keep PR-local extras here. Ask when dropping the old path could break existing users.
 
-Find runtime validation and hand-rolled type checks vs `<base>`. Also repo-wide: `JSON.parse`, `as SomeType` on unknown, `typeof` / `instanceof` guards at boundaries, `from 'zod'`, `safeParse`, `tokenFromAuthJson`, `validateSearch`, `process.env`. List file:line and whether the value is untrusted. Do not edit.
+## Phase 4b: Undeployed WIP
 
-Also list hand-written GeoJSON (`type: 'Point'` / `'FeatureCollection'` literals, `as GeoJSON.*`) and which GeoJSON helpers or schemas the app already imports — see [zod-audit.md](zod-audit.md) search. Do not edit.
+- **Explore:** Run the Search in skill `unslop-code` → `references/undeployed-wip.md`. List new migration files, old-to-new or dual-format code, and any evidence of a deploy.
+- **Implementer:** Read skill `unslop-code` → `references/undeployed-wip.md`; for squashing, skill `prisma`. Without a confirmed "not deployed", stop and propose the deploy question. Not deployed: squash the branch migrations into the fewest files for the final schema and delete old-to-new code. Deployed: keep applied migrations and drop only unused code dual-paths.
 
-## Implementer: Phase 2 (Zod)
+## Phase 5: Skill reviews
 
-Read skill `unslop-code` → `references/zod-audit.md` and https://zod.dev/llms.txt. Start from Phase 1's why-keeps.
+- **Explore (5a):** Read skill `tech-stack`. From `package.json` and usage, report: Router vs Start, maps, Zustand, Zod major, Query, nuqs, Redux, raw MapLibre. List stack deviations to fix.
+- **Implementer (one spawn per skill):** Read skill `<name>` and the references that your findings touch. Review the branch changes against it and fix what does not match. Ask when a change is not a clear fix or improvement. Stay inside that skill's scope.
 
-In general all type checking should be done with Zod 4. Replace boundary validation with Zod 4. Make the contract clear so we do not over-check for every possible case. Look at what the input actually is from what we know about the data.
+## Phase 6: Component location
 
-GeoJSON: types from `@types/geojson`, construction via the app's Turf helpers (`point()`, `lineString()`, `featureCollection()`), parsing via a Zod schema with `z.infer` — not hand-written literals or casts. Reuse the app's existing helper/schema; do not add a new GeoJSON library.
+- **Explore:** Run the Search in skill `unslop-code` → `references/component-location.md`. For each moved or added TSX, list its importers and whether its path matches the parent feature or `shared/`. Flag orphans, empty folders, stale barrels and UI defined in `routes/`.
+- **Implementer:** Read skill `tanstack-start-conventions` → `references/app-structure.md` and skill `unslop-code` → `references/component-location.md`, and apply them. Placement only.
 
-For each site: convert **or** write a one-line why-not. Example target: `src/utils/auth.ts` `tokenFromAuthJson` if present.
+## Phase 7: Decision lift
 
-Then clean-commits commit this phase only. Report conversions, why-nots, and secondary items.
+- **Explore:** Read skill `unslop-code` → `references/decision-lift.md`. Walk the branch and obvious call sites for repeated decisions and wasted work. Group the findings by "could move to route / layout / parent".
+- **Implementer:** Read skill `unslop-code` → `references/decision-lift.md`. Apply only obvious lifts (the parent already has the value; the leaf only repeats it).
 
----
+## Phase 8: Semantic HTML
 
-## Explore: Phase 3 (re-exports)
+- **Explore:** Run the Search in skill `unslop-code` → `references/semantic-html.md`.
+- **Implementer:** Read skill `unslop-code` → `references/semantic-html.md` and apply it. Change component families together and check each consuming page's outline.
 
-Find pass-through re-exports vs `<base>` and repo-wide. Flag likely LLM shims (old path re-exports a moved module) vs intentional barrels (`package` index, documented feature API). Do not edit.
+## Phase 9: Leftover process
 
-```bash
-rg -n -g '*.ts' -g '*.tsx' -e 'export \{[^}]+\} from' -e 'export \* from'
-```
+Spawn these only after the user answered "merge-ready".
 
-Also flag files that `import { foo }` from a sibling and immediately `export { foo }`.
+- **Explore:** Run the Search in skill `unslop-code` → `references/leftover-process.md` and report each candidate's callers and reference count.
+- **Implementer:** Read skill `unslop-code` → `references/leftover-process.md` and apply it.
 
-## Implementer: Phase 3 (re-exports)
+## Phase 10: Text pass
 
-Update all imports to the real module. Delete the shim. We do not want import+export pass-throughs; we want the clean new state. Keep only intentional public barrels. AskUserQuestion if unsure.
+- **Explore:** Run the Search in skill `unslop-code` → `references/text-pass.md`. Flag comments that restate code and JSDoc that only repeats the name.
+- **Implementer:** Read skill `unslop-code` → `references/text-pass.md` and apply it to the branch's comments, JSDoc, markdown and user-facing strings.
 
-Then clean-commits commit this phase only.
+## Verifier (after each phase that committed)
 
----
-
-## Explore: Phase 4 (legacy)
-
-Grep comments and identifiers. Note whether the old path is backed by production data/URLs. Do not edit.
-
-```bash
-rg -n -i -g '*.ts' -g '*.tsx' -g '*.md' -e 'legacy' -e 'migration' -e 'compat' -e 'deprecated' -e 'shim' -e 'backwards' -e 'old format' -e 'old path'
-```
-
-## Implementer: Phase 4 (legacy)
-
-Question every legacy/migration/compat path. Confirm it is required. Especially for new features: we do not need or want migrations and legacy stuff. We want a clean new state of the app instead.
-
-Delete shims that exist only because an LLM was cautious. **Keep** on-disk session formats and URL contracts other systems still send. Deploy gate and migration-file squash are Phase 4b — do not keep PR-local extras here. AskUserQuestion when dropping the old path could break existing users.
-
-Then clean-commits commit this phase only.
-
----
-
-## Explore: Phase 4b (undeployed WIP)
-
-List new migration directories/files vs `<base>`; list old-to-new / dual-format code; note any evidence of deploy/apply. Do not edit.
-
-```bash
-git diff --name-status <base>...HEAD -- '*prisma/migrations*' '*drizzle*' '**/migrations/**'
-rg -n -i -g '*.ts' -g '*.tsx' -g '*.sql' -e 'old format' -e 'backwards compatible' -e 'during migration' -e 'migrateOld' -e 'legacy'
-```
-
-## Implementer: Phase 4b (undeployed WIP)
-
-Read skill `unslop-code` → `references/undeployed-wip.md`. How to squash: skill `prisma`.
-
-If deploy status is unknown, stop and propose an AskUserQuestion (files found; what happens if not deployed vs already applied). Do not squash or drop persistence without a confirmed “not deployed”.
-
-If not deployed: squash branch-local migrations into the fewest files that express the final schema; delete old-to-new code. If deployed: keep applied migrations; only drop unused code dual-paths.
-
-Then clean-commits commit this phase only. Skip when the branch adds no migrations and no old-to-new paths.
-
----
-
-## Explore: Phase 5a (tech-stack)
-
-Read skill `tech-stack`. From `package.json` and usage, report: Router vs Start, maps, Zustand, Zod major, Query, nuqs, Redux, raw MapLibre. List stack deviations to fix. Do not edit.
-
-## Implementer: Phase 5 (one skill per spawn)
-
-Read the named skill fully (and its linked references that the findings touch).
-
-Code-review changes to align them with best practices described in skill `<name>` and fix changes. Create a separate commit. Ask if things are not a clear fix or improvement. Collect secondary changes in chat.
-
-`<name>` is one of: `tech-stack`, `react-dev`, `react-map-gl`, `tanstack-router-conventions`, `zustand-state-management`.
-
-Stay inside that skill's scope. clean-commits commit this pass only.
-
----
-
-## Explore: Phase 6 (component location)
-
-`git diff --name-status` vs `<base>` for `components/` (and `routes/`). For each moved/added TSX, list importers and whether the path matches the parent feature or `shared/`. Flag orphans, empty folders, stale barrels, and UI defined in `routes/`. Do not edit.
-
-```bash
-git diff --name-status -M <base>...HEAD -- '**/components/**' '**/routes/**'
-```
-
-## Implementer: Phase 6 (component location)
-
-Read skill `tanstack-start-conventions` → `app-structure.md` and skill `unslop-code` → `references/component-location.md`. Placement only.
-
-Move or delete leftovers. Update imports. No re-export shims. Colocate next to the parent or extract as shared — both are clean. AskUserQuestion when that choice is unclear (both folders + importer list).
-
-Then clean-commits commit this phase only. Skip when the branch touches no `components/`.
-
----
-
-## Explore: Phase 7 (decision lift)
-
-Walk the branch (and obvious call sites) for repeated decisions and wasted work. Group by “could move to route / layout / parent”. Do not edit.
-
-## Implementer: Phase 7 (decision lift)
-
-Read skill `unslop-code` → `references/decision-lift.md`.
-
-Apply only obvious lifts (parent already has the value; leaf only repeats it). Record decision-lift follow-ups for items that need design. Propose AskUserQuestion text that already includes context (file/route, today, options, what we will do with the answer).
-
-Then clean-commits commit this phase only. Skip when the repo has no app tree.
-
----
-
-## Explore: Phase 8 (semantic HTML)
-
-List high-`div`/`span` TSX in the branch; cluster sibling families; name consuming pages. Flag `onClick` on non-`button`/`a`. Do not edit.
-
-```bash
-git diff --name-only <base>...HEAD -- '*.tsx' > /tmp/unslop-branch-tsx
-xargs rg -n -e '<div' -e '<span' -e 'onClick=' < /tmp/unslop-branch-tsx
-```
-
-## Implementer: Phase 8 (semantic HTML)
-
-Read skill `unslop-code` → `references/semantic-html.md`.
-
-Replace generic wrappers where the meaning is clear. Change families together. Verify each consumer’s outline (one `h1`, no skipped levels, no second `main`). Keep layout-only `div`/`span`. Do not add ARIA as a substitute for a real element.
-
-Then clean-commits commit this phase only. Skip when there is no UI TSX.
-
----
-
-## Explore: Phase 9 (leftover process)
-
-Orchestrator AskUserQuestion first: merge-ready vs still deep in the work. Spawn this explore **only** on “merge-ready”.
-
-`git diff --name-status` vs `<base>` for `.md`, `.sql`, `scripts/`, helpers that are not app/components. Check `package.json` and CI for callers. Do not edit.
-
-```bash
-git diff --name-status <base>...HEAD -- '*.md' '*.sql' 'scripts/' '*.http'
-```
-
-## Implementer: Phase 9 (leftover process)
-
-Read skill `unslop-code` → `references/leftover-process.md`. Spawn **only** on “merge-ready”.
-
-Delete confirmed leftovers that are not everyday/critical. Prove each one is unreferenced first (grep basename and path across imports, `package.json`, CI, Dockerfiles, docs). Keep `README` / `AGENTS.md` / user-changelog / legal text / scripts wired into `package.json` or CI. Never delete a file the branch did not add, and never delete untracked files. AskUserQuestion when a file is referenced from README but not from code/CI.
-
-Then clean-commits commit this phase only.
-
----
-
-## Explore: Phase 10 (text pass)
-
-Diff vs `<base>`: comments, JSDoc, new/changed markdown, user-facing strings. Flag restating comments and name-only JSDoc. Do not edit.
-
-```bash
-rg -n -g '*.ts' -g '*.tsx' -g '*.md' -e 'TODO' -e 'NOTE:' -e 'IMPORTANT:'
-```
-
-## Implementer: Phase 10 (text pass)
-
-Read `references/text-pass.md` of skill `unslop-code`. Apply it to comments, JSDoc, markdown, and user-facing strings in the branch. Do not restructure code. Do not rewrite the whole docs tree.
-
-Keep legal/attribution text, intentional German UI copy, and comments that name a MapLibre/React quirk with a link.
-
-Then clean-commits commit this phase only.
-
-## Verifier (after any phase that committed)
-
-Confirm the commit matches the phase, no leftover shims in that scope, and `bun run check` (or the implementer's reported check) is green. Do not edit.
+Confirm the commit matches the phase, no shims remain in its scope, and `bun run check` is green. Do not edit.

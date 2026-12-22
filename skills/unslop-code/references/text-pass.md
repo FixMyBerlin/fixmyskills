@@ -17,3 +17,11 @@ A wording pass may reveal a wrong or overstated claim. Fix it, and list it separ
 ## Code comments
 
 Delete comments that restate the next line and JSDoc that only repeats the name. Keep a comment that states a constraint the code cannot show: a MapLibre/React quirk with a link, a legal or attribution note, a type the compiler cannot express. Keep intentional German UI copy.
+
+## Search (give to `Explore`)
+
+Read the comments, JSDoc, markdown and user-facing strings in `git diff <base>...HEAD`. For leftover markers in touched files:
+
+```bash
+rg -n -g '*.ts' -g '*.tsx' -g '*.md' -e 'TODO' -e 'NOTE:' -e 'IMPORTANT:'
+```

@@ -1,24 +1,16 @@
 # Undeployed WIP (unslop-code)
 
-Phase 4b. Deploy gate plus migration-file hygiene. Phase 4 greps identifiers (`legacy`, `compat`, dual-path). This phase asks whether the **branch ever shipped**, then squashes or drops old-to-new work that never left the laptop.
-
-How to squash Prisma migrations: skill `prisma`. Do not copy migrate commands here.
-
-The Phase 4 keep-rule (“real Prisma migrations for a live DB”) applies **only after** this phase knows the branch shipped. Do not use it to keep PR-local extras.
+Phase 4b. LLMs on a long-lived PR often add old → new compatibility and one migration per intermediate commit, although the branch never shipped. This phase asks whether the branch was deployed, then squashes or drops the old-to-new work. How to squash Prisma migrations: skill `prisma`.
 
 ## Gate: was this PR deployed?
 
-If it is not obvious (no production apply, no shipped URL contract, no live data on the old path), stop and let the orchestrator **AskUserQuestion** before deleting or squashing.
-
-Question shape (must stand alone):
+Unless the answer is obvious (a production apply, a shipped URL contract, live data on the old path), stop and propose a question before deleting or squashing:
 
 - What we found: the new migration files on this branch and any old-format reader
 - If **not** deployed: squash those files into the fewest that express the final schema; delete the old-format reader; keep only the final schema
 - If **already** applied to a live DB: keep the applied migrations; only drop code dual-paths that are still unused
 
-Do not squash or drop persistence if the answer is “deployed” or there is no reply yet. List as follow-up.
-
-Skip this phase when the branch adds no migrations and no old-to-new paths.
+On “deployed” or no reply, squash and drop nothing; list it as a follow-up.
 
 ## What to look for
 
@@ -26,12 +18,6 @@ Skip this phase when the branch adds no migrations and no old-to-new paths.
 - Several migration files in the branch diff that together are one schema change (renames, add-then-change, add-then-drop)
 - Data backfill scripts or dual Zod shapes whose only consumer is the in-PR old format
 - Comments like “backwards compatible” / “during migration” with no production writer of the old shape
-
-## What to do
-
-- **Not deployed (confirmed):** squash branch-local migrations into the fewest files that express the final schema; delete old-to-new code; want the clean new state
-- **Deployed / live data:** keep applied migrations and on-disk contracts
-- **Unsure:** AskUserQuestion with the list of files; do not guess
 
 ## Search (give to `Explore`)
 

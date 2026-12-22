@@ -1,17 +1,15 @@
 # Component location (unslop-code)
 
-Phase 6. Folder rules live in skill `tanstack-start-conventions` → `references/app-structure.md`. Load that file (and the repo’s local `docs/` path map if present). Do not copy those tables here.
+Phase 6. Load the folder rules from skill `tanstack-start-conventions` → `references/app-structure.md`, plus the repo's local `docs/` path map if present.
 
-This pass is the **residue** after a refactor: something still sits where nobody would look.
-
-Skip when the branch touches no `components/` (or equivalent).
+This pass handles the residue of a refactor: a file that still sits where nobody would look.
 
 ## Both are clean
 
 - **Colocate** a subcomponent next to the parent that owns it (same feature folder / hierarchy)
 - **Shared** when it is a real abstraction (`components/shared/` or the domain’s shared UI)
 
-Do not invent a third dumping ground. Do not leave the old file behind after a copy. Do not keep a temporary import from the old path (Phase 3 deletes pass-through re-exports; this phase moves or deletes the file itself).
+Add no third dumping ground. Remove the old file after a copy, and keep no import from the old path (Phase 3 deleted the re-exports; this phase moves or deletes the file itself).
 
 ## What to look for
 

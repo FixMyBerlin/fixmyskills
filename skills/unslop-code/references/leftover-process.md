@@ -1,18 +1,16 @@
 # Leftover process artifacts (unslop-code)
 
-Phase 9. Scratch docs, one-off SQL, and helper scripts pile up while a PR is still in progress. **Do not clean those mid-stream.** This phase runs only when the user wants the PR **production-ready to merge**.
-
-This is a different question from Phase 4b (“was it deployed?”). 4b is schema/compat. This phase is scratch process residue.
+Phase 9. Scratch docs, one-off SQL and helper scripts pile up while a PR is in progress. Clean them only when the user wants the PR merge-ready. (Phase 4b handles schema and compat; this phase handles process residue.)
 
 ## Gate: merge-ready? (orchestrator asks first)
 
-Ask before any explore/delete. The question must stand alone:
+Ask before any explore or delete. The question names:
 
 - We are about to look for leftover process files (scratch `.md`, one-off `.sql`, helper `.ts` scripts) that are not part of everyday/critical tooling
 - **Make this PR production-ready to merge:** we will list candidates, then delete what is unused
 - **Still deep in the work:** skip this phase entirely; keep the helpers
 
-If the answer is skip or there is no reply, do not touch these files. Record “Phase 9 skipped — not merge-ready” in the end summary. Spawn workers only on “merge-ready”.
+On skip or no reply, touch nothing and record “Phase 9 skipped — not merge-ready”.
 
 ## What to look for (only after merge-ready)
 
@@ -35,8 +33,6 @@ Before deleting any candidate, prove it is unreferenced: grep the repo for its b
 - Referenced from README but not from code/CI: AskUserQuestion (drop file and mention, or keep)
 - Unclear: follow-up; do not guess
 - Never delete a file the branch did not add. Untracked scratch files are the user's, not yours — list them, do not remove them.
-
-Then Phase 10 (text pass) runs on what remains.
 
 ## Search (give to `Explore`)
 
