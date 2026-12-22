@@ -48,7 +48,7 @@ Classification per finding: `AUTO` (11 static, 29 with browser), `PARTIAL` (44 s
 
 **High** for orchestration patterns (validate → dispatch agent → parallel file batches → aggregate → verify → report). **Medium** for WCAG coverage (2.2 AA aligned, some AAA checks available via `--level AAA`). **Low** for German Verwaltungsvorgänge framing, TanStack Form/map-specific rules, and tiered evidence deliverables.
 
-Maps cleanly to our steps 4 (per-chunk review) and 5 (runtime verify via `--browser`), but we still need inventory/classify/chunk orchestration, readonly verifier, `finish-work`, and YAML issue register ourselves.
+Maps cleanly to our steps 4 (per-chunk review) and 5 (runtime verify via `--browser`), but we still need inventory/classify/chunk orchestration, readonly verifier, `clean-commits`, and YAML issue register ourselves.
 
 ## Verdict
 

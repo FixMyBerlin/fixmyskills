@@ -35,7 +35,7 @@ Part of a larger skills monorepo (design tokens, Vercel patterns, etc.). No orch
 ## Cons
 
 - **WCAG 2.1 AA default** — static `wcag-aa-guidelines.md` misses 2.2 AA criteria (2.4.11, 2.5.7, 2.5.8, 3.3.8, etc.) unless user triggers web fetch.
-- **No orchestration** — single-pass code review; no inventory, chunking, verifier, or finish-work.
+- **No orchestration** — single-pass code review; no inventory, chunking, verifier, or clean-commits.
 - **No German public-sector context** — no BITV, EN 301 549, procurement, or non-certification disclaimers.
 - **No stack specificity** — generic React/TS; no TanStack Form, Tailwind, maps, PDFs.
 - **`check_wcag.py` is shallow** — regex heuristics (~30% coverage per skill’s own note); not a substitute for axe/Playwright.

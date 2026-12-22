@@ -49,7 +49,7 @@ If the client requirement mentions **"AAA"** or procurement conformance, run [cl
 4. Per chunk:
      a. Review/fix worker
      b. Readonly code-review verifier
-     c. finish-work (bun run check + commit)
+     c. clean-commits (bun run check + commit)
 5. Runtime verify   → browser / Playwright / axe where possible
 6. Evidence pack    → issue register + coverage matrix + residual risks
 ```
@@ -83,15 +83,15 @@ Administrative form, auth, upload, review-submit, map, and output = **high risk*
 
 Group by route family or feature area (e.g. `auth`, `antrag/wohngeld`, `map-picker`). One chunk = one worker session (~5–15 routes or one complex flow). Prioritize critical/high risk first. Parallelize independent chunks; serialize when shared primitives change.
 
-### 4. Per chunk: review → verify → finish-work
+### 4. Per chunk: review → verify → clean-commits
 
 For **each** chunk:
 
 1. **Review/fix worker** — spawn implementer or dedicated a11y worker. Load [stack-rules.md](references/stack-rules.md) and [review-output-format.md](references/review-output-format.md). Apply fixes in scope; emit YAML findings per route.
 2. **Readonly verifier** — spawn code-review subagent (`readonly: true`). Skeptic-check: evidence present, fixes correct, map-only paths flagged critical, no certification claims, every issue has `manual_verification_required`.
-3. **finish-work** — run skill `finish-work` on that chunk: `bun run check`, fix failures, commit with user-facing message. One commit per completed chunk.
+3. **clean-commits** — run skill `clean-commits` on that chunk: `bun run check`, fix failures, commit with user-facing message. One commit per completed chunk.
 
-Workers must not skip verifier or finish-work unless the user explicitly asked for review-only.
+Workers must not skip verifier or clean-commits unless the user explicitly asked for review-only.
 
 ### 5. Runtime verification
 
@@ -134,7 +134,7 @@ Include executive summary: quick wins, design-system fixes, manual test checklis
 | Skill                 | Use                                         |
 | --------------------- | ------------------------------------------- |
 | `agent-orchestration` | Orchestrator/worker/verifier split          |
-| `finish-work`         | `bun run check` + commit per chunk          |
+| `clean-commits`       | `bun run check` + commit per chunk          |
 | `playwright-skill`    | Runtime a11y scans, E2E keyboard paths      |
 | `touch-ipad-review`   | Touch targets; overlaps AAA-inspired checks |
 | `tech-stack`          | Stack defaults                              |

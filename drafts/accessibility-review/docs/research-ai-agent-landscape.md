@@ -26,7 +26,7 @@ Playwright and accessibility MCP servers enable keyboard navigation tests, focus
 
 ### Audit → fix → verify → report
 
-Mature workflows run detection, propose or apply fixes, re-run checks, and emit structured reports. FMC extends this with per-chunk `finish-work` commits and German procurement evidence artifacts.
+Mature workflows run detection, propose or apply fixes, re-run checks, and emit structured reports. FMC extends this with per-chunk `clean-commits` commits and German procurement evidence artifacts.
 
 ## 2. Gap analysis: what public repos miss
 
@@ -140,7 +140,7 @@ Phase 1 consolidates these into `accessibility-review`; later phases split for r
 | Existing skill        | Role in a11y stack                            |
 | --------------------- | --------------------------------------------- |
 | `agent-orchestration` | Orchestrator/worker/verifier pattern          |
-| `finish-work`         | Per-chunk check + commit                      |
+| `clean-commits`       | Per-chunk check + commit                      |
 | `playwright-skill`    | E2E and runtime verification                  |
 | `touch-ipad-review`   | Touch target overlap with AAA-inspired checks |
 | `tech-stack`          | agent-browser MCP, stack defaults             |

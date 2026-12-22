@@ -37,7 +37,7 @@ No orchestration layer, no subagents, no scripts. Optional external MCP (`a11y-m
 - **No stack specificity** — generic React/Next/Vue; no TanStack Form, Tailwind focus utilities, or map/PDF workflow rules.
 - **No structured output schema** — free-form issue reporting, not YAML issue register or coverage matrix.
 - **No runtime verification workflow** — mentions manual SR test but no Playwright keyboard path or axe-in-CI recipe in SKILL.md.
-- **Defaults to fix-in-place** — no explicit review-only mode or finish-work/commit discipline.
+- **Defaults to fix-in-place** — no explicit review-only mode or clean-commits/commit discipline.
 
 ## Relevance to our German public-sector draft skill
 
