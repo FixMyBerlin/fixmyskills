@@ -6,115 +6,57 @@ description: >-
 user-invocable: true
 ---
 
-**Read the project’s `tests/README.md` first** — env vars, Docker, and scripts live there.
+# Playwright for FMC apps
 
-**Related FMC skills:** `tanstack-router-conventions` (routes/search), `tanstack-start-auth` (sessions), `tanstack-start-conventions`.
+Read the project's `tests/README.md` first. It has the env vars, Docker setup and scripts.
 
----
+Related skills: `tanstack-router-conventions` (routes, search params), `tanstack-start-auth` (sessions), `tanstack-start-conventions`.
 
-## Official docs (fetch; do not duplicate)
+## Pick the tool
 
-Playwright has **no** official `llms.txt` ([request closed](https://github.com/microsoft/playwright/issues/39895)).
+- **Regression, CI, stubbed auth, map assertions**: project E2E with `@playwright/test` in `tests/*.spec.ts`.
+- **Quick UI check, hydration debugging**: Claude Code's built-in browser (screenshots, JS on `window.__mainMap`). In Cursor: skill `agent-browser`.
+- **One-off script, external site**: the ad-hoc runner of this skill (below).
+- **Database tables**: Postgres MCP, skill `tech-stack` → `references/postgres-mcp.md`.
 
-| Topic                        | URL                                                                 |
-| ---------------------------- | ------------------------------------------------------------------- |
-| Intro & writing tests        | https://playwright.dev/docs/intro                                   |
-| Locators (`getByRole`, etc.) | https://playwright.dev/docs/locators                                |
-| Test configuration           | https://playwright.dev/docs/test-configuration                      |
-| Best practices               | https://playwright.dev/docs/best-practices                          |
-| CI                           | https://playwright.dev/docs/ci                                      |
-| Agents (CLI)                 | https://playwright.dev/docs/getting-started-cli                     |
-| TanStack doc index           | https://tanstack.com/llms.txt                                       |
-| TanStack Start e2e examples  | https://github.com/TanStack/router/tree/main/e2e/react-start        |
-| Map interactions (optional)  | https://mapgrab.github.io/docs/getting-started/stage-two/playwright |
+When an exploration finding should not regress, add a `tests/*.spec.ts` and run `bun run e2e`.
 
----
+## Project setup
 
-## Three layers (pick the right tool)
-
-| Layer                   | When                                    | Where                                                                                |
-| ----------------------- | --------------------------------------- | ------------------------------------------------------------------------------------ |
-| **Project E2E**         | Suites, CI, regression                  | `@playwright/test` in `tests/*.spec.ts`, repo `playwright.config.ts`                 |
-| **Agent exploration**   | Interactive debugging, quick UI checks  | **Claude Code's built-in browser**; Cursor: `agent-browser` CLI — skill `tech-stack` |
-| **Ad-hoc** (this skill) | One-off scripts, external sites, no MCP | `/tmp/playwright-test-*.js` via `run.js`                                             |
-| **DB schema / queries** | Inspecting tables                       | Postgres MCP — skill `tech-stack` → `references/postgres-mcp.md`                     |
-
-For in-repo work, **prefer project E2E** for anything that should regress.
-
-### Boundaries (Playwright vs built-in browser)
-
-| Concern                                      | `@playwright/test` (this skill)                 | Built-in browser                              |
-| -------------------------------------------- | ----------------------------------------------- | --------------------------------------------- |
-| Regression, CI, stubbed auth, map test hooks | ✓                                               | —                                             |
-| Hydration, quick UI debugging                | —                                               | ✓                                             |
-| Maps (WebGL)                                 | `waitForMapLoad`, tile/network helpers, MapGrab | Screenshots, JavaScript on `window.__mainMap` |
-
-**tilda-geo smoke / stubbed-auth / map specs:** read [references/tilda-patterns.md](references/tilda-patterns.md) when writing them (env gating, smoke suite, stubbed-session flow, map steps, route fixtures).
-
-Exploration findings that should stick → add `tests/*.spec.ts` and run `bun run e2e`.
-
----
-
-## TanStack Start — `playwright.config.ts`
-
-Reference implementation: **tilda-geo** `app/playwright.config.ts`.
-
-### Environment loading
-
-Load env **before** `defineConfig` so `webServer` gets `DATABASE_*` etc., layered: repo `.env`, app `.env` (optional), `.env.test` (test-only).
-
-### Server tiers
-
-| Tier              | Use                           | `webServer.command`                         | Notes                                                                                                             |
-| ----------------- | ----------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| **Local / smoke** | Fast feedback (TILDA default) | `bun run dev`                               | Vite dev, e.g. `http://127.0.0.1:5173`                                                                            |
-| **CI / release**  | Production-like               | `bun run build && bun run start`            | Set `PORT` / `VITE_SERVER_PORT` like [TanStack e2e](https://github.com/TanStack/router/tree/main/e2e/react-start) |
-| **Preview**       | Built assets + SSR preview    | `bun run build && bun run preview --port …` | TanStack `vite preview` mode                                                                                      |
-
-**Docker / DB:** If the app needs Postgres or tiles, start compose **outside** Playwright (`docker compose up db tiles -d`). Do not cram compose into `webServer.command` unless CI already proves it works.
-
-### Config template
-
-Copy `playwright.config.ts.template` from this skill directory (baseURL `http://127.0.0.1:5173`, `webServer: bun run dev`, chromium project).
-
----
-
-## FMC / TILDA patterns
-
-Canonical paths in **tilda-geo** (`app/`):
-
-| Concern                     | Location                                          |
-| --------------------------- | ------------------------------------------------- |
-| Config                      | `playwright.config.ts`                            |
-| Setup docs                  | `tests/README.md`                                 |
-| Smoke (public routes)       | `tests/smoke/public-routes.spec.ts`               |
-| Smoke (trailing slash)      | `tests/smoke/trailing-slash-redirect.spec.ts`     |
-| Smoke (region `beforeLoad`) | `tests/smoke/region-before-load.spec.ts`          |
-| Stubbed admin / role auth   | `tests/pages/admin.stubbed-auth.spec.ts`          |
-| Regions + map (real OAuth)  | `tests/pages/regions.spec.ts` (`RUN_OAUTH_E2E=1`) |
-| Docs region downloads       | `tests/pages/docs-region-downloads.spec.ts`       |
-| Contact profile modal       | `tests/pages/contact-profile-modal.spec.ts`       |
-| Auth fixtures               | `tests/fixtures/auth.ts`                          |
-| Route lists                 | `tests/fixtures/routes.ts`                        |
-| Console / server errors     | `tests/utils/console.ts`, `tests/utils/server.ts` |
-| Map wait / render helpers   | `tests/utils/maps.ts`                             |
-| Map network verification    | `tests/utils/network.ts`                          |
-| Dynamic URL regex escape    | `tests/utils/regex.ts`                            |
-| App test hooks              | `src/components/shared/utils/playwright.ts`       |
-
-### `VITE_PLAYWRIGHT_ENABLED`
-
-In repo `.env` (see `.env.example`):
+The reference implementation is tilda-geo `app/`. For its smoke, stubbed-auth and map specs, also read [references/tilda-patterns.md](references/tilda-patterns.md).
 
 ```bash
-VITE_PLAYWRIGHT_ENABLED=true
+bun add -d @playwright/test dotenv
+bunx playwright install chromium
 ```
 
-Enables test IDs and map signals **only** in E2E — not in production HTML.
+```json
+// package.json
+"e2e": "playwright test --project=chromium"
+```
 
-### App hooks (`playwright.ts`)
+```bash
+bun run e2e                  # all specs
+bun run e2e -- tests/smoke   # subset
+bun run e2e -- --ui          # Playwright flags go after --
+```
 
-```typescript
+Start from [playwright.config.ts.template](playwright.config.ts.template). It loads env before `defineConfig`, so `webServer` sees `DATABASE_*` and `VITE_*`: repo `.env`, then app `.env`, then `.env.test`.
+
+`webServer.command` per tier:
+
+- **Local / smoke** (default): `bun run dev` on `http://127.0.0.1:5173`.
+- **CI / release**: `bun run build && bun run start`. Set `PORT` / `VITE_SERVER_PORT` as in [TanStack e2e](https://github.com/TanStack/router/tree/main/e2e/react-start).
+- **Preview**: `bun run build && bun run preview --port …` (built assets with SSR preview).
+
+Start Postgres and tiles outside Playwright (`docker compose up db tiles -d`). Keep compose out of `webServer.command` unless CI already runs it that way.
+
+## Test hooks in the app
+
+`VITE_PLAYWRIGHT_ENABLED=true` in the repo `.env` turns on test IDs and map signals. Production HTML has neither.
+
+```ts
+// src/components/shared/utils/playwright.ts
 import { createIsomorphicFn } from '@tanstack/react-start'
 
 export function playwrightTestId(testId: string) {
@@ -127,7 +69,7 @@ export const exposeMainMapForDebugging = createIsomorphicFn()
     const playwrightEnabled =
       import.meta.env.VITE_PLAYWRIGHT_ENABLED === 'true' || window.__PLAYWRIGHT_ENABLED === 'true'
     if (import.meta.env.DEV || playwrightEnabled) {
-      window.__mainMap = map
+      window.__mainMap = map // dev and Playwright
     }
   })
 
@@ -136,105 +78,64 @@ export const firePlaywrightMapLoadedEvent = createIsomorphicFn()
   .client(() => {
     const playwrightEnabled =
       import.meta.env.VITE_PLAYWRIGHT_ENABLED === 'true' || window.__PLAYWRIGHT_ENABLED === 'true'
-    if (!playwrightEnabled) return
+    if (!playwrightEnabled) return // Playwright only
     window.dispatchEvent(new CustomEvent('mapLoaded'))
     window.__mapLoaded = true
   })
 ```
 
-Call both helpers from the map `onLoad` handler: `exposeMainMapForDebugging(event.target)` and `firePlaywrightMapLoadedEvent()`. `window.__mainMap` is available in dev and Playwright mode; the `mapLoaded` event remains Playwright-gated. Why expose the map and `onLoad` wiring: skill `react-map-gl` → `references/map-debug-exposure.md`. Tests use `tests/utils/maps.ts` (`waitForMapLoad`, `verifyMapRendered`, `checkMapTilesLoaded`, `getMapLayerIds`). For tile/API coverage on region pages, use `verifyMapNetworkRequests` from `tests/utils/network.ts` (after `waitForMapLoad`).
+Call both from the map's `onLoad`: `exposeMainMapForDebugging(event.target)` and `firePlaywrightMapLoadedEvent()`. Why the map is exposed: skill `react-map-gl` → `references/map-debug-exposure.md`.
 
-For **click/drag on map canvas**, consider [MapGrab](https://mapgrab.github.io/docs/getting-started/stage-two/playwright) (used in legacy Trassenscout surveys; adopt when migrating those flows to Start).
+Use `playwrightTestId('…')` only when role, label and text locators do not work.
 
-### Smoke tests (post-migration)
+## Test helpers (tilda-geo `app/tests/`)
 
-After **Next → TanStack Start**, add or run smoke specs:
+- `utils/maps.ts`: `waitForMapLoad`, `verifyMapRendered`, `checkMapTilesLoaded`, `getMapLayerIds`.
+- `utils/network.ts`: `verifyMapNetworkRequests`; call it after `waitForMapLoad`.
+- `utils/console.ts`, `utils/server.ts`: `collectConsoleErrors`, `expectNoConsoleErrors`, `collectServerErrors`. Attach the collectors before `goto`. Add known benign errors to `KNOWN_ACCEPTABLE_ERRORS`.
+- `utils/regex.ts`: `escapeRegExp`. Use it when you build `toHaveURL(new RegExp(...))` from fixture paths.
+- `fixtures/auth.ts`: stubbed sessions (see Auth).
+- `fixtures/routes.ts`: route lists (see [references/tilda-patterns.md](references/tilda-patterns.md)).
 
-1. `page.goto(route)` with `baseURL`
-2. Assert pathname unchanged (no crash redirect)
-3. `expect(page.locator('main').first()).toBeVisible()`
-4. `expectNoConsoleErrors(page)` (see utils)
+For clicks and drags on the map canvas, consider [MapGrab](https://mapgrab.github.io/docs/getting-started/stage-two/playwright).
 
-Route lists live in `tests/fixtures/routes.ts` (`PUBLIC_SMOKE_ROUTES`, `ADMIN_ROUTES`, `ADMIN_REDIRECT_SMOKE_ROUTE`, etc.). Run: `bun run e2e -- tests/smoke`.
+## Smoke specs
 
-### Auth
+For each route in `tests/fixtures/routes.ts`:
 
-| Strategy          | When                         | TILDA                                                                                           |
-| ----------------- | ---------------------------- | ----------------------------------------------------------------------------------------------- |
-| **Stubbed admin** | Admin pages, search-param UI | `createStubbedAdminSession(page, baseURL, { identityKey })` — Better Auth cookies + Prisma user |
-| **Stubbed user**  | Non-admin / modal flows      | `createStubbedUserSession(page, baseURL, { identityKey })`                                      |
-| **Real OAuth**    | Map + regions regression     | `auth-setup.spec.ts` + `regions.spec.ts` when `RUN_OAUTH_E2E=1` + `TEST_OSM_*` in `.env.test`   |
+1. `page.goto(route)`.
+2. Assert the pathname did not change (no crash redirect).
+3. `expect(page.locator('main').first()).toBeVisible()`.
+4. `expectNoConsoleErrors(page)`.
 
-**Parallel safety:** Stubbed admin suites share DB rows, so use `mode: 'serial'` and **nested** `test.describe` per route so `afterEach` cleanup does not delete another worker’s session (`cleanupStubbedSessionData('ADMIN' | 'USER', identityKey)`).
+## Auth
 
-**Dynamic URLs:** Use `escapeRegExp(route)` from `tests/utils/regex.ts` when building `toHaveURL(new RegExp(...))` from fixture paths that may contain `?` or special characters.
+- **Stubbed admin** (admin pages, search-param UI): `createStubbedAdminSession(page, baseURL, { identityKey })` creates a Prisma user and Better Auth cookies.
+- **Stubbed user** (non-admin and modal flows): `createStubbedUserSession(page, baseURL, { identityKey })`.
+- **Real OAuth** (map and regions regression only): `auth-setup.spec.ts` + `regions.spec.ts`, with `RUN_OAUTH_E2E=1` and `TEST_OSM_*` in `.env.test`.
 
-### Quality helpers
+Stubbed admin suites share database rows. Use `mode: 'serial'` and one nested `test.describe` per route, so `afterEach` cleanup (`cleanupStubbedSessionData('ADMIN' | 'USER', identityKey)`) does not delete another worker's session.
 
-Before `goto`, attach collectors; after navigation, assert:
-
-- **Console:** `collectConsoleErrors` → filter `KNOWN_ACCEPTABLE_ERRORS` → fail on `error`
-- **Server:** `collectServerErrors(page, baseURL)` — same-origin 5xx and `requestfailed`
-
-Extend allowlists in the util files when a known benign error appears.
-
-### Locators
-
-Use `playwrightTestId('…')` only when role/label/text locators are insufficient.
-
----
-
-## Project E2E workflow
-
-**`package.json` script** (TILDA convention):
-
-```json
-"e2e": "playwright test --project=chromium"
-```
-
-- `bun run e2e` → chromium project (default local/CI run)
-- `bun run e2e -- --ui` / `bun run e2e -- --debug` → pass Playwright flags after `--`
-- `bun run e2e -- tests/smoke` → subset of specs
+## Ad-hoc scripts
 
 ```bash
-bun add -d @playwright/test dotenv
-bunx playwright install chromium
-# Start DB/tiles if required (see tests/README.md)
+cd ${CLAUDE_SKILL_DIR} && bun run setup   # once: installs playwright + chromium
+
+# localhost: find running dev servers first
+bun -e "require('${CLAUDE_SKILL_DIR}/lib/helpers').detectDevServers().then(s => console.log(JSON.stringify(s)))"
+
+# write the script to /tmp/playwright-test-*.js with TARGET_URL at the top, then run it from the project directory
+bun ${CLAUDE_SKILL_DIR}/run.js /tmp/playwright-test-foo.js
 ```
 
----
+- Keep ad-hoc scripts out of the skill folder.
+- `run.js` resolves relative script paths and `takeScreenshot` output against the directory you ran it from. Give raw `page.screenshot({ path })` an absolute path.
+- Run headless. Use `headless: false` only when a human wants to watch.
+- Helpers in `lib/helpers.js`: `detectDevServers`, `createContext`, `getExtraHeadersFromEnv`, `takeScreenshot`.
 
-## Ad-hoc automation (skill runner)
-
-**Setup (once):**
+Mark automated traffic with a header:
 
 ```bash
-cd ${CLAUDE_SKILL_DIR} && bun run setup
+PW_HEADER_NAME=X-Automated-By PW_HEADER_VALUE=playwright-skill bun ${CLAUDE_SKILL_DIR}/run.js /tmp/my-script.js
+PW_EXTRA_HEADERS='{"X-Automated-By":"playwright-skill"}' bun ${CLAUDE_SKILL_DIR}/run.js /tmp/my-script.js  # several headers
 ```
-
-**Workflow:**
-
-1. For localhost: detect dev servers first:
-
-   ```bash
-   bun -e "require('${CLAUDE_SKILL_DIR}/lib/helpers').detectDevServers().then(s => console.log(JSON.stringify(s)))"
-   ```
-
-2. Write script to `/tmp/playwright-test-*.js` (never commit ad-hoc scripts to the skill dir).
-3. Parameterize `TARGET_URL` at the top.
-4. Run from the project directory (not the skill folder): `bun ${CLAUDE_SKILL_DIR}/run.js /tmp/playwright-test-*.js`. `run.js` resolves relative script paths and `takeScreenshot` output against the directory you ran it from; for raw `page.screenshot({ path })` use an absolute path.
-
-**Headers** (identify automated traffic):
-
-```bash
-PW_HEADER_NAME=X-Automated-By PW_HEADER_VALUE=playwright-skill \
-  bun ${CLAUDE_SKILL_DIR}/run.js /tmp/my-script.js
-```
-
-Multiple headers: `PW_EXTRA_HEADERS='{"X-Automated-By":"playwright-skill"}'`.
-
-**Defaults:** Run headless by default (agents cannot watch a window); use `headless: false` only when a human wants to watch.
-
-**Helpers** (`lib/helpers.js`): `detectDevServers`, `createContext` / `getExtraHeadersFromEnv`, `takeScreenshot`.
-
----
