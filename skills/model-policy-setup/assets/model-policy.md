@@ -16,7 +16,7 @@ Use no other model or effort; `xhigh` and `max` only when the user names them fo
 
 Pass `model` and `effort` on every Agent call, except to agents that pin both and to `Plan`, which stays on the session model. This file is the explicit instruction to set `effort`.
 
-When a task needs the step of your own model and effort, do it yourself, unless a subagent keeps it parallel or out of your context.
+When a task needs your own ladder step (the session's model and effort), do it yourself, unless a subagent keeps it parallel or out of your context.
 
 The ladder is from November 2026. When you see a Claude model newer than these, tell the user the ladder may be stale.
 
