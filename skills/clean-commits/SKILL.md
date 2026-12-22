@@ -13,33 +13,44 @@ Run in the project root, or in each changed monorepo package (`app/`, `processin
 
 ## Workflow
 
-1. Verify: read `scripts.check` in `package.json`, run `bun run check`, fix the root cause, and rerun until green. `lint`/`format` may rewrite files.
-2. Group the changes into commits (see "Commit groups"); lint/format changes go into the commit of the change they touch.
-3. Write one commit message per group using the format below.
-4. **Default: commit.** Run the commit path below unless the user clearly did not want a commit.
-5. **Draft only when no-commit intent is clear.** Show the message and stop; do not run `git commit`.
+1. Run `bun run check`. Fix the root cause of each failure and rerun until green. `lint` and `format` may rewrite files.
+2. Group the changes into commits (see "Commit groups").
+3. Write one message per group (see "Commit message").
+4. Commit each group: stage only its files or hunks, commit, and report each commit as one line.
 
-No-commit intent includes: explicit deferral ("don't commit", "draft only", "message only", "what would the commit be"), check/fix-only asks ("run check", "fix lint", "fix CI" with no wrap-up), review or question-only turns, or the user saying they will commit themselves.
+Commit by default, also when intent is ambiguous. Show the messages and stop without committing only when the user clearly does not want a commit:
 
-When intent is ambiguous, prefer committing — especially after implementing changes or when the user invoked clean-commits to wrap up. When another skill calls clean-commits with a stricter commit rule (e.g. user-changelog: commit only on request), that rule wins.
+- they defer it ("don't commit", "draft only", "what would the commit be"),
+- they asked only for a check or fix ("run check", "fix lint", "fix CI"),
+- the turn is a review or a question,
+- they say they will commit themselves.
 
-Commit path: `git status`, `git diff`, and `git log -5` in parallel; then per group stage its files or hunks only and `git commit` via HEREDOC; `git status` to verify. Report the commits as one line each.
+A calling skill with a stricter rule wins (skill `user-changelog` commits only on request).
+
+E2E is not part of `check`. For UI, route or auth changes, also run `bun run e2e`, or `check-full` when the project defines it (skill `playwright-skill`). Script names: skill `tech-stack` → `references/package-json-scripts.md`.
 
 ## Commit groups
 
-A commit holds one change: what a reader would sum up in one `<Topic>: <Desc>` line. It holds everything that change needs: code, tests, docs, migrations, config.
+A commit holds one change: what a reader would sum up in one `<Topic>: <Desc>` line. It holds everything that change needs: code, tests, docs, migrations, config. Lint and format edits go into the commit of the change they touch.
 
-- Several unrelated changes in the tree → one commit each. When one file holds parts of two changes, stage only one change's hunks: write that part of `git diff` to a patch and run `git apply --cached` on it (`git add -p` is interactive).
-- Desc needs an "and" between two unrelated outcomes → split. A commit that breaks the build or makes no sense without the next one → merge the two.
-- Unpushed fixups ("fix typo", review follow-ups, a correction to an earlier unpushed commit) go into the commit they fix: `git commit --fixup <sha>`, then `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash <base>`. Pushed commits stay as they are.
+- Several unrelated changes → one commit each. When one file holds parts of two changes, stage one change's hunks without `git add -p` (it is interactive):
 
-Safety: no push unless asked. No `--no-verify`. No amend of pushed commits, except the lint/format amend below. Do not stage secrets, or dirty files this session did not touch unless the user asked to commit everything.
+  ```bash
+  git diff <file> > /tmp/part.patch   # edit the patch down to one change's hunks
+  git apply --cached /tmp/part.patch
+  ```
 
-Already committed and verify only fixed lint/format: when the changes are purely lint/format and clearly belong to HEAD, `git commit --amend --no-edit` (if HEAD was already pushed, say that the push now needs `--force-with-lease`; do not push). Otherwise ask.
+- The Desc needs an "and" between two unrelated outcomes → split. A commit that breaks the build or makes no sense without the next one → merge the two.
+- Fold unpushed fixups (typo fixes, review follow-ups, corrections to an earlier unpushed commit) into the commit they fix. Leave pushed commits as they are.
 
-E2E is not in `check`. For UI/routes/auth changes, also run `bun run e2e` (or `check-full` when defined). See skill `playwright-skill`.
+  ```bash
+  git commit --fixup <sha>
+  GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash <base>
+  ```
 
-Script names: skill `tech-stack` → `references/package-json-scripts.md`.
+- The work is already committed and `check` only changed lint or format of HEAD's change → `git commit --amend --no-edit`. If HEAD was pushed, say that the push now needs `--force-with-lease`. In any other case, ask.
+
+Push only when asked. Never use `--no-verify`. Amend a pushed commit only in the lint/format case above. Do not stage secrets, or dirty files this session did not touch, unless the user asked to commit everything.
 
 ## Commit message
 
@@ -50,12 +61,10 @@ Script names: skill `tech-stack` → `references/package-json-scripts.md`.
 Ping https://github.com/org/repo/pull/123
 ```
 
-- **Topic:** scope (`Map`, `Auth`, `Processing`, `Dev`, etc.). FMC internal-only changes (deps, CI, tooling) use **`Dev`**.
-- **Desc:** imperative outcome, not filenames.
-- **Body:** bullets of what users/operators see, do, or get after this lands. Include why when the conversation established it. Stay at outcome level; do not list files, symbols, refactors, or diff steps. Bodies feed skill `user-changelog`, so they must be readable without the patch.
-- **Ping:** if user cited a PR/issue, add one `Ping <full-url>` line per item.
-
-Example:
+- **Topic:** the scope (`Map`, `Auth`, `Processing`, …). Internal-only changes (deps, CI, tooling) use `Dev`.
+- **Desc:** the outcome in imperative mood, not file names.
+- **Body:** bullets on what users or operators see, do or get after this lands. Add the reason when the conversation established it. Leave out files, symbols, refactors and diff steps. Skill `user-changelog` builds release notes from these bodies, so they must make sense without the patch. Internal-only commits may use maintainer bullets instead.
+- **Ping:** one `Ping <full-url>` line per PR or issue the user cited.
 
 ```
 Region map: clamp initial viewport to bounds
@@ -64,8 +73,6 @@ Region map: clamp initial viewport to bounds
 - Preserve explicit zoom in URL so shared links do not jump
 Ping https://github.com/FixMyBerlin/tilda-geo/issues/5678
 ```
-
-Internal-only (no user-visible change): maintainer bullets ok; omit user bullets when none apply.
 
 ## Related
 
