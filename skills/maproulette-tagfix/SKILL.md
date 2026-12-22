@@ -4,7 +4,6 @@ description: >-
   Write or update a MapRoulette Tag Fix challenge: cooperativeWork GeoJSON, task_markdown, rebuilds.
 user-invocable: true
 disable-model-invocation: true
-argument-hint: '[challenge name]'
 ---
 
 # MapRoulette Tag Fix challenges
