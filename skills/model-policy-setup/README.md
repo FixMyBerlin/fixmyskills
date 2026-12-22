@@ -1,6 +1,6 @@
 # Model policy ladder
 
-Notes for maintaining the ladder in [assets/model-policy.md](assets/model-policy.md). `/model-policy` does not copy this file into `~/.claude`, so no session loads it.
+Notes for maintaining the ladder in [assets/model-policy.md](assets/model-policy.md). `/model-policy-setup` does not copy this file into `~/.claude`, so no session loads it.
 
 Last checked: 2026-11-18 against [slopalytics, coding score vs. cost, frontier](https://slopalytics.com/?frontier=true&models=claude-opus-5-5,claude-haiku-5-5,gemini-4-argon,grok-4-7,muse-wonder-full,muse-wonder,claude-sonnet-5-5,claude-fable-5-2&hide-reasoning=none,max,xhigh&linear=cost-intelligence&code=true).
 
@@ -30,4 +30,4 @@ Haiku `high` uses about 117k tokens per task in this benchmark, so its price alr
 2. Read cost and score of each Claude point on the frontier from the tooltips.
 3. Drop points that cost almost the same as a much stronger neighbour.
 4. Update the table here and the ladder (with its month) in the rule; set "Last checked" to today.
-5. Commit. Everyone then runs `bunx skills update -g -y` and `/model-policy`.
+5. Commit. Everyone then runs `bunx skills update -g -y` and `/model-policy-setup`.

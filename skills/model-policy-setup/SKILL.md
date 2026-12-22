@@ -1,5 +1,5 @@
 ---
-name: model-policy
+name: model-policy-setup
 description: >-
   Set up the FMC model and effort policy for Claude Code in ~/.claude: the
   session (normally Opus 5.5 medium) picks each subagent's model and effort
@@ -11,7 +11,7 @@ user-invocable: true
 disable-model-invocation: true
 ---
 
-# Model policy
+# Model policy setup
 
 A skill only loads when called, so the policy itself must not live in a skill. This skill copies it into your user-level Claude Code config, where it applies to every session in every project:
 
@@ -21,10 +21,10 @@ A skill only loads when called, so the policy itself must not live in a skill. T
 | `~/.claude/agents/Explore.md`                    | Replaces the built-in `Explore`, which otherwise runs on the session model (Opus). |
 | `~/.claude/agents/implementer.md`, `verifier.md` | Haiku `high` workers for edits and for read-only checks.                           |
 
-Install globally, then run `/model-policy`:
+Install globally, then run `/model-policy-setup`:
 
 ```bash
-bunx skills add FixMyBerlin/fixmyskills --skill model-policy -g -a claude-code -y
+bunx skills add FixMyBerlin/fixmyskills --skill model-policy-setup -g -a claude-code -y
 ```
 
 Needs Claude Code 2.1.271 or newer: older versions ignore `omitClaudeMd` silently and `Explore` loads every CLAUDE.md.
@@ -40,7 +40,7 @@ Needs Claude Code 2.1.271 or newer: older versions ignore `omitClaudeMd` silentl
 
 ## Updating the ladder
 
-Maintainers refresh the ladder in the repo, following [README.md](README.md). Then everyone re-runs `bunx skills update -g -y` and `/model-policy`.
+Maintainers refresh the ladder in the repo, following [README.md](README.md). Then everyone re-runs `bunx skills update -g -y` and `/model-policy-setup`.
 
 ## Why each piece
 

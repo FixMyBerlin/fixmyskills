@@ -24,7 +24,7 @@ Orchestrate only. Do not implement, grep the tree yourself, or commit. Spawn sub
 
 ## Models
 
-Workers are the agents from skill `model-policy`: Haiku `high`, so pass no `model` or `effort` for them. If the Agent tool lists no `implementer`, model-policy is not installed: pass `model: haiku`, `effort: high` on every worker call (this skill explicitly asks for that effort), including `Explore` — the built-in one otherwise runs on the session model — and use `general-purpose` in place of `implementer` and `verifier` (verifier: no edits).
+Workers are the agents from skill `model-policy-setup`: Haiku `high`, so pass no `model` or `effort` for them. If the Agent tool lists no `implementer`, model-policy is not installed: pass `model: haiku`, `effort: high` on every worker call (this skill explicitly asks for that effort), including `Explore` — the built-in one otherwise runs on the session model — and use `general-purpose` in place of `implementer` and `verifier` (verifier: no edits).
 
 | Role               | Agent call                   |
 | ------------------ | ---------------------------- |
@@ -282,4 +282,4 @@ Running list (orchestrator owns it). Items from Phase 7 that need a real plan: l
 
 ## Related
 
-skill `model-policy` · skill `clean-commits` · skill `tech-stack` · skill `react-dev` · skill `react-map-gl` · skill `tanstack-router-conventions` · skill `tanstack-start-conventions` · skill `zustand-state-management` · skill `prisma` · [worker-briefs.md](references/worker-briefs.md) · [typescript.md](references/typescript.md) · [zod-audit.md](references/zod-audit.md) · [undeployed-wip.md](references/undeployed-wip.md) · [component-location.md](references/component-location.md) · [decision-lift.md](references/decision-lift.md) · [semantic-html.md](references/semantic-html.md) · [leftover-process.md](references/leftover-process.md) · [text-pass.md](references/text-pass.md)
+skill `model-policy-setup` · skill `clean-commits` · skill `tech-stack` · skill `react-dev` · skill `react-map-gl` · skill `tanstack-router-conventions` · skill `tanstack-start-conventions` · skill `zustand-state-management` · skill `prisma` · [worker-briefs.md](references/worker-briefs.md) · [typescript.md](references/typescript.md) · [zod-audit.md](references/zod-audit.md) · [undeployed-wip.md](references/undeployed-wip.md) · [component-location.md](references/component-location.md) · [decision-lift.md](references/decision-lift.md) · [semantic-html.md](references/semantic-html.md) · [leftover-process.md](references/leftover-process.md) · [text-pass.md](references/text-pass.md)

@@ -8,7 +8,7 @@ Repo-specific skills (e.g. tilda-geo processing, topic-docs, static datasets, lo
 
 | Skill                                                              | Description                                                                                                                                         | Command                                                                                                                          |
 | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| [model-policy](skills/model-policy/)                               | Once per machine: how the session picks subagent models — Haiku high to Fable medium on the coding Pareto line — writes `~/.claude` rule and agents | `bunx skills add FixMyBerlin/fixmyskills --skill model-policy -g -a claude-code -y`<br>then `/model-policy`                      |
+| [model-policy-setup](skills/model-policy-setup/)                   | Once per machine: how the session picks subagent models — Haiku high to Fable medium on the coding Pareto line — writes `~/.claude` rule and agents | `bunx skills add FixMyBerlin/fixmyskills --skill model-policy-setup -g -a claude-code -y`<br>then `/model-policy-setup`          |
 | [new-project-setup](skills/new-project-setup/)                     | Bootstrap a greenfield FMC repo — git, AGPL license, Bun tooling, clean-commits commits                                                             | `bunx skills add FixMyBerlin/fixmyskills --skill new-project-setup -g -a claude-code -y`                                         |
 | [tech-stack](skills/tech-stack/)                                   | Default FMC stack for geo-heavy React SPAs — tooling, tsconfig, when to use sibling skills                                                          | `bunx skills add FixMyBerlin/fixmyskills --skill tech-stack -g -a claude-code -y`                                                |
 | [review-dependabot](skills/review-dependabot/)                     | Review and merge Dependabot PRs — changelog triage, risk tiers, rebase merge                                                                        | `bunx skills add FixMyBerlin/fixmyskills --skill review-dependabot -g -a claude-code -y`                                         |
@@ -102,7 +102,7 @@ bunx skills remove -g                       # interactive picker
 
 ### Machine-level setup
 
-`model-policy`, `osm-pbfs` and `tailwind-plus` configure your machine rather than a project.
+`model-policy-setup`, `osm-pbfs` and `tailwind-plus` configure your machine rather than a project.
 
 `osm-pbfs` and `tailwind-plus` check their folder first and walk you through setup if it is missing. Paths default to `~/Development/_osm-pbfs` and `~/Development/_tailwind`; override with `OSM_PBFS_DIR` / `TAILWIND_PLUS_DIR`. Ask Tobias for access to the private `tordans/tailwind-plus` repo.
 
@@ -114,7 +114,7 @@ This repo uses [Bun](https://bun.sh) (`packageManager` in `package.json`). Insta
 bun install
 ```
 
-The model-policy ladder, with the benchmark values behind it and how to refresh it, is in [skills/model-policy/README.md](skills/model-policy/README.md).
+The model-policy ladder, with the benchmark values behind it and how to refresh it, is in [skills/model-policy-setup/README.md](skills/model-policy-setup/README.md).
 
 Format markdown and `package.json` files:
 
