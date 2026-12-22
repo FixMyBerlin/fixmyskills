@@ -4,13 +4,13 @@ Phase 4b. LLMs on a long-lived PR often add old → new compatibility and one mi
 
 ## Gate: was this PR deployed?
 
-Unless the answer is obvious (a production apply, a shipped URL contract, live data on the old path), stop and propose a question before deleting or squashing:
+Unless it is obvious that the branch never shipped (no production apply, no shipped URL contract, no live data on the old path), stop and propose a question before deleting or squashing:
 
 - What we found: the new migration files on this branch and any old-format reader
 - If **not** deployed: squash those files into the fewest that express the final schema; delete the old-format reader; keep only the final schema
 - If **already** applied to a live DB: keep the applied migrations; only drop code dual-paths that are still unused
 
-On “deployed” or no reply, squash and drop nothing; list it as a follow-up.
+On “deployed” or no reply, squash no migrations and drop no persistence; list it as a follow-up.
 
 ## What to look for
 
