@@ -2,13 +2,13 @@
 name: wrap-up
 description: >-
   Wrap up a worktree session: settle the chat, clean commits, review, docs, issue, land on develop
-  or main, clean up, archive. Use for "wrap up", "close worktree", "bring das auf develop", "land/merge on
-  develop" or "räum den worktree auf".
+  or main, clean up, archive. Use for "wrap up", "close worktree", "bring das auf develop",
+  "land/merge on develop" or "räum den worktree auf".
 user-invocable: true
 argument-hint: '[develop|main] [deploy] [review focus]'
 ---
 
-# Close worktree
+# Wrap up
 
 Finish a Claude Code desktop session that works in a linked worktree: settle the chat, clean the
 commits, review what is not reviewed yet, check docs and issues, land the branch on the base
@@ -244,5 +244,5 @@ archive; say what is left.
 
 ## Related
 
-skill `clean-commits` | skill `decision-log` | model policy (`~/.claude/rules/model-policy.md`,
+skill `catch-up` (bring an old session up to date) | skill `clean-commits` | skill `decision-log` | model policy (`~/.claude/rules/model-policy.md`,
 skill `model-policy-setup`) | skill `user-changelog`
