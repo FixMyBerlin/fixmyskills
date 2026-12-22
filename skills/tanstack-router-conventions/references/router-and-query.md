@@ -13,6 +13,8 @@ Background: [TkDodo — TanStack Router and Query](https://tkdodo.eu/blog/tan-st
 
 Read Query-backed data with `useQuery` / `useSuspenseQuery`, not with `useLoaderData` alone. Reason: refetch, invalidation and cache retention need an observer. The loader only primes the cache (`context.queryClient.ensureQueryData(...)` or `prefetchQuery`). Await it only when `head()` or the first paint needs the data. Use `useSuspenseQuery` for blocking UI (with `pendingComponent` / `errorComponent`) and `useQuery` for optional or inline loading.
 
+Loaders return JSON-serializable data. On a Vite SPA they run on the client.
+
 ## Router defaults
 
 ```ts

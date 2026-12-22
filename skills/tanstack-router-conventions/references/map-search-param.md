@@ -4,7 +4,7 @@ The FMC viewport URL format, from tilda-geo (`app/src/.../useQueryState/utils/ma
 
 ## Format
 
-`?map=<zoom>/<lat>/<lng>`, example `?map=13/52.4989/13.4329`. The order is always zoom / lat / lng. `/` is part of the value, not a path segment.
+`?map=<zoom>/<lat>/<lng>`, example `?map=13/52.4989/13.4329`. The order is always zoom / lat / lng (not lon/lat). `/` is part of the value, not a path segment.
 
 | Part | Range    | Serialize precision                                  |
 | ---- | -------- | ---------------------------------------------------- |
