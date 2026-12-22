@@ -1,7 +1,8 @@
 # Worktree runtime: dev server and Docker stack
 
 A worktree often has its own dev server and Docker Compose project; removing the folder stops
-neither, so clean up before the branch and worktree go.
+neither, so clean up before the branch and worktree go. `<worktree-path>` is this session's
+worktree, or another worktree that Local leftovers in Step 10 removes.
 
 ## 1. Find what belongs to this worktree
 
@@ -28,7 +29,9 @@ Nothing listed and no dev server: skip this file and say so in the summary.
 
 ## 2. Leave shared stacks alone
 
-Never touch a stack this worktree only attached to (the develop stack, or another worktree's).
+Never touch a stack this worktree only attached to (the develop stack, or another worktree's). In
+the primary checkout, stop only what this session started; never remove the project's everyday
+stack or its volumes.
 
 ## 3. Decide whether data would be lost
 
@@ -41,6 +44,9 @@ cleanup.
   reference tables, anything the user may still want): ask in Step 3, then act.
 - **Unknown origin** (you did not create the stack and cannot tell): treat it as possibly unique and
   ask.
+
+For a leftover worktree there is nobody to ask: keep the volume and the worktree, and name them in
+the summary.
 
 When you ask, name the stack, the volume size and what would be lost. Offer: "remove", "keep the
 volume, remove containers", "keep everything".

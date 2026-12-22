@@ -29,7 +29,7 @@ Install one skill with `bunx skills add FixMyBerlin/fixmyskills --skill <name> -
 - [clean-commits](skills/clean-commits/): Checks (`bun run check`), then tidy, squashed commits with FMC commit messages.
 - [unslop-code](skills/unslop-code/): Orchestrated cleanup after LLM work: TS, Zod 4 + GeoJSON, shims, undeployed WIP, location, decision lift, semantic HTML, leftover process.
 - [catch-up](skills/catch-up/): Bring an old worktree session up to date: rebase, check the idea still fits, commit state, open decisions, next step.
-- [wrap-up](skills/wrap-up/): Wrap up any Claude Code session; in a worktree it also lands the branch: chat, commits, review, docs, issue, land on `develop`/`main`, clean up, archive.
+- [wrap-up](skills/wrap-up/): Wrap up any Claude Code session: chat, commits, review, docs, issue, clean up, archive; in a worktree it also lands the branch on `develop`/`main`.
 - [user-changelog](skills/user-changelog/): Weekly end-user release notes from Git (German output in `docs/user-changelog.md`, SHA boundaries).
 - [decision-log](skills/decision-log/): Record weighed decisions (algorithm, threshold, data source, model) in `docs/decisions/` of data science projects; a project opts in with `scripts/setup.sh`.
 - [keystatic-astro](skills/keystatic-astro/): Keystatic + Astro Content Layer — CMS schemas, content collections, glob loaders, MDX blocks, fetched collections.
