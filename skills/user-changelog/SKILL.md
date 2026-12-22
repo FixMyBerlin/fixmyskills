@@ -21,7 +21,7 @@ grep -m1 '^## Zusammenfassung von' docs/user-changelog.md 2>/dev/null \
 # empty output → first run: ask the user for the start (a tag, "last 2 weeks", or a SHA); do not guess
 ```
 
-Shell variables do not survive between tool calls. Paste the printed SHA into Step 2; an empty `FROM` makes `git log ..` print nothing, which looks like an empty week.
+Shell variables do not survive between tool calls. Paste the printed SHA into Step 2; an empty `<FROM>` in Step 2 makes `git log ..` print nothing, which looks like an empty week.
 
 ## Step 2: Commit list
 
