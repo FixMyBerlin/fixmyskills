@@ -1,19 +1,24 @@
 ---
 name: wrap-up
 description: >-
-  Wrap up a worktree session: settle the chat, clean commits, review, docs, issue, land on develop
-  or main, clean up, archive. Use for "wrap up", "close worktree", "bring das auf develop",
-  "land/merge on develop" or "räum den worktree auf".
+  Wrap up a Claude Code session: settle the chat, clean commits, review, docs, issue, land a
+  worktree on develop or main, clean up, archive. Use for "wrap up", "close worktree", "bring das
+  auf develop", "land/merge on develop", "räum den worktree auf" or "schließ die Session".
 user-invocable: true
 argument-hint: '[develop|main] [deploy] [review focus]'
 ---
 
 # Wrap up
 
-Close a Claude Code desktop session that works in a linked worktree. Run it from that worktree.
+Close a Claude Code desktop session. Two modes, set in Step 1:
 
-The skill lands by rebase and fast-forward from the worktree. Work that should land through a pull
-request does not use this skill.
+- **Land:** the session works on a feature branch in a linked worktree. The skill lands it by
+  rebase and fast-forward on the base branch, then removes branch and worktree.
+- **Close only:** the session works in the primary checkout, or on the base branch itself. Nothing
+  is landed; the skill settles, commits, reviews, documents, optionally pushes, cleans up and
+  archives. Steps marked _(land)_ are skipped.
+
+Work that should land through a pull request does not use this skill.
 
 Rules for every step:
 
@@ -51,13 +56,19 @@ git worktree list
 git stash list
 ```
 
-- **Linked worktree:** `--git-dir` differs from `--git-common-dir`. Equal → primary checkout: stop.
 - **Base branch:** the one the user named; else `develop` if `git show-ref --verify -q refs/heads/develop` succeeds; else `main`.
-- **Base checkout:** the path in `git worktree list` that has the base checked out. None → stop.
-- **Stop** on detached HEAD, when the current branch is the base, or when the first lines of
-  `git status` say a rebase, merge or cherry-pick is in progress.
-- **Nothing to land:** `git rev-list --count <base>..HEAD` is zero and the tree is clean. Still run
-  Steps 2 and 3, then skip Steps 4 to 9.
+- **Stop** on detached HEAD, or when the first lines of `git status` say a rebase, merge or
+  cherry-pick is in progress.
+- **Mode:**
+  - **Land:** a linked worktree (`--git-dir` differs from `--git-common-dir`) on a branch other
+    than the base. The base checkout is the path in `git worktree list` that has the base checked
+    out; none → stop.
+  - **Close only:** the primary checkout (`--git-dir` equals `--git-common-dir`), or the current
+    branch is the base. On a feature branch in the primary checkout, do not land; name the branch
+    in the summary and say landing needs a worktree session or the user's own merge.
+- **Nothing to do in git:** the tree is clean and there are no unpushed commits
+  (`<base>..HEAD` in Land mode, `@{upstream}..HEAD` in Close only mode). Still run Steps 2 and 3,
+  then skip Steps 4 to 9.
 - For Step 3, note whether the branch is pushed (`git ls-remote --heads origin <branch>` prints a
   line) and an open PR (`gh pr list --head <branch> --state open`).
 
@@ -80,7 +91,7 @@ important. A dropped question takes the safe default: no GitHub write, keep the 
 the stash, keep the volume, do not archive. Name each in the summary. Nothing to decide → skip this
 step.
 
-- **Pushed branch:** landing rewrites its pushed commits. Offer: "land anyway, delete the remote
+- **Pushed branch** _(land)_: landing rewrites its pushed commits. Offer: "land anyway, delete the remote
   branch", "land anyway, keep it", or stop. Deleting the remote branch while the PR stays open makes
   GitHub close the PR. Delete it only once the base is pushed; else keep it and report.
 - **Open PR** for the branch: offer to close it after landing with a comment that it landed by
@@ -110,7 +121,7 @@ Never write to GitHub without a yes from this step or from the user's request.
 Run skill `clean-commits`. It commits a dirty tree and tidies unpushed commits (groups, fixups,
 messages).
 
-On a pushed branch, use `origin/<branch>` as the autosquash base, so pushed commits stay as they
+On a pushed branch, use `origin/<branch>` as the autosquash base (in Close only mode: `@{upstream}`), so pushed commits stay as they
 are.
 
 Then go on. Do not stop for the user to read the commits; Step 5 reviews them.
@@ -118,7 +129,8 @@ Then go on. Do not stop for the user to read the commits; Step 5 reviews them.
 ## Step 5: Review
 
 Find the last review in this chat (a `/code-review` run or a review subagent) and what it covered.
-Review only what came after it. No earlier review → review `<base>..HEAD`.
+Review only what came after it. No earlier review → review `<base>..HEAD` (Close only mode: the
+session's own commits).
 
 Step 4 may have squashed reviewed commits. Match them by content with `git range-diff`, not by SHA.
 
@@ -146,7 +158,7 @@ Check `<base>..HEAD` against the repo's docs:
 
 Commit doc changes with `clean-commits`.
 
-## Step 7: Land on the base branch
+## Step 7: Land on the base branch _(land)_
 
 **Untracked files.** List them with `git status --porcelain --ignored`. It collapses directories;
 look into those that may hold notes or plans (`ls <dir>`).
@@ -202,6 +214,8 @@ refuses.
 
 ## Step 8: Push and watch Actions
 
+In Close only mode, push the current branch from this checkout (`git push`), not `<base-checkout>`.
+
 Only when the user asked ("push and monitor actions", "push to staging", the argument `deploy`) or
 said yes in Step 3.
 
@@ -243,7 +257,7 @@ or a quoted heredoc so line breaks survive.
 **Runtime.** Stop and remove the dev server and Docker stack this worktree started, before the
 branch and worktree go. Follow `references/runtime-cleanup.md`.
 
-**Branch.** Delete it only when Step 11 will archive; otherwise the worktree keeps its branch.
+**Branch** _(land)_. Delete it only when Step 11 will archive; otherwise the worktree keeps its branch.
 
 - The worktree has the branch checked out, so detach first.
 - The rebased branch no longer matches its upstream, and `git branch -d` checks against the
@@ -257,12 +271,12 @@ git -C <base-checkout> branch -d <branch>
 git branch --list <branch>                                        # must print nothing
 ```
 
-**Worktree.** Archiving the session in Step 11 removes it. Never `git worktree remove` the folder
+**Worktree** _(land)_. Archiving the session in Step 11 removes it. Never `git worktree remove` the folder
 this session runs in. Without the desktop app, tell the user to run
 `git -C <base-checkout> worktree remove <worktree-path>`, or `git worktree prune` once the folder is
 gone.
 
-**When the worktree stays** (PR kept, landing stopped, user keeps it): delete its rebuildable
+**When the worktree stays** _(land)_ (PR kept, landing stopped, user keeps it): delete its rebuildable
 folders.
 
 - Not while you wait for an answer. Never in the primary checkout.
@@ -296,8 +310,11 @@ Summary, terse, facts adapted:
 Continue in `<base-checkout>` on `<base>`.
 ```
 
+In Close only mode the first line reads: **Closed** `<branch>` in `<checkout>`: N new commits,
+pushed / M unpushed. Drop the "Continue in" line.
+
 Then archive with `archive_session` (`session_id: "self"`, reason "wrap-up: `<branch>` landed on
-`<base>`"). Archive only when both hold:
+`<base>`", or "wrap-up: session closed" in Close only mode). Archive only when both hold:
 
 - every step passed or was skipped for a reason, and
 - the user typed `/wrap-up`, asked to archive, or said yes in Step 3.
