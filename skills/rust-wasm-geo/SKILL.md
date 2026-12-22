@@ -8,43 +8,38 @@ user-invocable: true
 
 # Rust / WASM geo
 
-Default stack context: [tech-stack](https://github.com/FixMyBerlin/fixmyskills/tree/main/skills/tech-stack) skill. This skill covers **Rust/WASM geo only**.
+Stack defaults: skill `tech-stack`. This skill covers Rust/WASM geo only.
 
-## When to apply
+## Turf or Rust/WASM
 
-- Turf or JS geometry is too slow (profile first — main-thread blocking > ~100ms)
-- OSM parsing, map model build, isochrones, spatial indexes, graph routing
-- Thousands of features, repeated geometry ops, or polygon booleans at scale
-- Adding or reviewing a `wasm-pack` crate, `wasm.ts` boundary, or Vite WASM plugins
+Stay on Turf for single-feature ops on small GeoJSON, interactive editing feedback and prototypes.
 
-**Stay on Turf (JS)** for single-feature ops on small GeoJSON and interactive editing feedback during prototyping.
+Move to Rust/WASM when one of these holds:
 
-## Turf vs Rust/WASM
+- Profiling shows main-thread blocking over ~100 ms on target hardware.
+- The work is OSM parsing, building a map model, isochrones, spatial indexes or graph routing.
+- It runs repeated ops or polygon booleans on thousands of features.
 
-| Stay on Turf (JS)                   | Add Rust/WASM                                             |
-| ----------------------------------- | --------------------------------------------------------- |
-| Single-feature ops on small GeoJSON | Thousands of features, repeated ops, or graph routing     |
-| Interactive editing feedback        | OSM parsing, map model build, isochrones, spatial indexes |
-| Prototyping                         | Main-thread blocking > ~100ms (profile first)             |
+For batch geometry on large arrays (not routing or OSM), use [geoarrow-wasm](https://github.com/geoarrow/geoarrow-js) instead of a custom crate.
 
-**Batch geometry on large arrays** (not routing/OSM): [geoarrow-wasm](https://github.com/geoarrow/geoarrow-js) instead of rolling your own.
+## Crates
 
-## Crate selection (quick)
+- Geometry / GeoJSON: `geo`, `geojson`
+- Spatial index: `rstar`
+- Road routing: `fast_paths`
+- Graph algorithms: `petgraph`
+- OSM → graph: [osm-reader](https://github.com/a-b-street/osm-reader) (a-b-street fork)
+- Snap traces to roads: `route-snapper-graph`
+- Polygon booleans: `i_overlay` (see [a-b-street/utils](https://github.com/a-b-street/utils))
+- Contours / isolines: `contour`
+- Serialized map models: `bincode` + `serde`
+- Vector file I/O: `flatgeobuf`, `geozero`
 
-| Need                  | Crate                                                                     |
-| --------------------- | ------------------------------------------------------------------------- |
-| Geometry / GeoJSON    | `geo`, `geojson`                                                          |
-| Spatial index         | `rstar`                                                                   |
-| Road routing          | `fast_paths`                                                              |
-| Graph algorithms      | `petgraph`                                                                |
-| OSM → graph           | [osm-reader](https://github.com/a-b-street/osm-reader) (a-b-street fork)  |
-| Snap traces to roads  | `route-snapper-graph`                                                     |
-| Polygon booleans      | `i_overlay` (see [a-b-street/utils](https://github.com/a-b-street/utils)) |
-| Contours / isolines   | `contour`                                                                 |
-| Serialized map models | `bincode` + `serde`                                                       |
-| Vector file I/O       | `flatgeobuf`, `geozero`                                                   |
+Usage notes, the `Cargo.toml` template and the `wasm.ts` pattern: [crates-and-packages.md](references/crates-and-packages.md).
 
-Per-crate usage notes and WASM dependency versions: [crates-and-packages.md](references/crates-and-packages.md).
+WASM support crates: `wasm-bindgen`, `serde-wasm-bindgen`, `wasm-bindgen-futures`, `console_error_panic_hook`, `getrandom` (wasm/js backend), `web-time`. Build with `wasm-pack build --target web` and `vite-plugin-wasm`.
+
+Reference setups: [a-b-street/ltn](https://github.com/a-b-street/ltn), [a-b-street/15m](https://github.com/a-b-street/15m), [a-b-street/utils](https://github.com/a-b-street/utils).
 
 ## Project structure
 
@@ -65,53 +60,26 @@ app/
         └── useIsochrone.ts     # React hook / Query wrapper
 ```
 
-- `lib.rs` = `#[wasm_bindgen]` exports; inner modules = pure geo logic (testable without WASM).
-- **JS boundary:** wrap exports in `wasm.ts`. Pass **GeoJSON strings** or **bincode `Uint8Array`** — not hand-built JS objects.
-- **State split:** durable compute state in Rust; UI state in React (Zustand / URL / local `useState`).
+- `lib.rs` holds only the `#[wasm_bindgen]` exports. Inner modules hold pure geo logic, testable without WASM.
+- Keep durable compute state in Rust. Keep UI state in React (Zustand, URL or `useState`).
 
-## WASM stack (Cargo)
+## Rules
 
-| Crate                         | Role                                  |
-| ----------------------------- | ------------------------------------- |
-| `wasm-bindgen`                | JS ↔ Rust boundary                    |
-| `serde-wasm-bindgen`          | Serialize/deserialize across boundary |
-| `wasm-bindgen-futures`        | Async exports                         |
-| `console_error_panic_hook`    | Readable panics in devtools           |
-| `getrandom` (wasm/js backend) | RNG in browser                        |
-| `web-time`                    | Time in WASM                          |
-
-**Build:** `wasm-pack` (`--target web`), `vite-plugin-wasm`, target `wasm32-unknown-unknown`.
-
-Reference setups: [a-b-street/ltn](https://github.com/a-b-street/ltn), [a-b-street/15m](https://github.com/a-b-street/15m), [a-b-street/utils](https://github.com/a-b-street/utils).
-
-**Docs when stuck:** [wasm-bindgen book](https://rustwasm.github.io/docs/wasm-bindgen/), [geo on docs.rs](https://docs.rs/geo).
+- **Imports**: Only `wasm.ts` imports `pkg/`. Components and hooks import `wasm.ts`, never `pkg/` or a raw `.wasm`.
+- **Boundary types**: Pass GeoJSON as a `string` or a bincode `Uint8Array`, not hand-built JS objects. Validate with Zod in `wasm.ts` after parsing.
+- **Coordinates**: WGS84, `[lng, lat]` at every API boundary.
+- **Init**: Call `ensureWasm()` from handlers or mutations, never at module load.
+- **Server**: Never init WASM in `*.server.ts`, server loaders or `createServerFn` handlers. WASM runs on the client only, lazily after hydration.
 
 ## App integration
 
-| App type            | Guide                                                                     |
-| ------------------- | ------------------------------------------------------------------------- |
-| Vite SPA (no Start) | [vite-spa-integration.md](references/vite-spa-integration.md)             |
-| TanStack Start      | [tanstack-start-integration.md](references/tanstack-start-integration.md) |
-
-Both: only `wasm.ts` imports `pkg`; call `ensureWasm()` from handlers or mutations, never at module load.
-
-## Non-negotiable rules
-
-| Topic          | Rule                                                                                      |
-| -------------- | ----------------------------------------------------------------------------------------- |
-| React imports  | Components/hooks import `wasm.ts` only — never `pkg/` or raw `.wasm`                      |
-| Boundary types | GeoJSON as `string` or bincode `Uint8Array`; validate with Zod on the JS side after parse |
-| Coordinates    | WGS84, `[lng, lat]` at all API boundaries                                                 |
-| Server modules | No WASM init in `*.server.ts`, server loaders, or `createServerFn` handlers               |
-| SSR            | WASM runs client-only; lazy-init after hydration (see Start guide for route `ssr`)        |
-| Turf fallback  | Keep Turf for small/interactive paths until profiling proves WASM is needed               |
+- Vite SPA without Start: [vite-spa-integration.md](references/vite-spa-integration.md)
+- TanStack Start: [tanstack-start-integration.md](references/tanstack-start-integration.md)
 
 ## Related skills
 
-| Topic                            | Skill                         |
-| -------------------------------- | ----------------------------- |
-| Map React API, layers, events    | `react-map-gl`                |
-| Loaders, search params, Query    | `tanstack-router-conventions` |
-| Route SSR, Start layout, server  | `tanstack-start-conventions`  |
-| Client UI state around map tools | `zustand-state-management`    |
-| useEffect / map listeners        | `react-dev`                   |
+- Map components, layers, events: `react-map-gl`
+- Loaders, search params, Query: `tanstack-router-conventions`
+- Route SSR, Start layout, server: `tanstack-start-conventions`
+- Client UI state around map tools: `zustand-state-management`
+- useEffect and map listeners: `react-dev`

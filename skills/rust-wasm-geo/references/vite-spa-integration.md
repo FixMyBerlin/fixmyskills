@@ -1,40 +1,26 @@
-# Rust / WASM geo — Vite SPA integration
+# Rust / WASM geo: Vite SPA integration
 
-Plain Vite + React SPA (no TanStack Start). Same Bun/Vite 8+ stack as the [tech-stack](https://github.com/FixMyBerlin/fixmyskills/tree/main/skills/tech-stack) skill.
-
----
+Plain Vite + React SPA without TanStack Start. Stack: skill `tech-stack`.
 
 ## Vite config
 
 ```typescript
 import wasm from 'vite-plugin-wasm'
-import topLevelAwait from 'vite-plugin-top-level-await'
+import topLevelAwait from 'vite-plugin-top-level-await' // WASM glue often needs top-level await
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react(), wasm(), topLevelAwait()],
   optimizeDeps: {
-    exclude: ['geo-isochrone'], // wasm-pack pkg name — adjust per crate
+    exclude: ['geo-isochrone'], // the wasm-pack pkg name of each crate
   },
 })
 ```
 
-Install: `vite-plugin-wasm`, `vite-plugin-top-level-await` (WASM modules often need top-level await).
-
----
-
 ## Build the Rust crate
 
-From repo root (adjust paths):
-
-```bash
-cd wasm/geo-isochrone && wasm-pack build --target web
-```
-
-wasm-pack writes the JS glue and `.wasm` to `wasm/geo-isochrone/pkg/` (its default out-dir), so no `--out-dir` flag is needed.
-
-Add to app scripts:
+`wasm-pack` writes the JS glue and `.wasm` to the crate's `pkg/` by default.
 
 ```json
 {
@@ -46,41 +32,16 @@ Add to app scripts:
 }
 ```
 
-Commit `wasm/geo-isochrone/pkg/` or regenerate in CI before `vite build` — pick one policy per repo and document it.
+Each repo either commits `pkg/` or regenerates it in CI before `vite build`. Pick one and document it in the repo.
 
----
+## Loading
 
-## Folder layout (SPA)
-
-```
-src/
-├── features/isochrone/
-│   ├── wasm.ts              # only file that imports pkg/
-│   ├── useIsochrone.ts      # hook: ensureWasm + compute
-│   └── IsochronePanel.tsx   # imports wasm.ts / hook only
-└── components/map/
-    └── MapView.tsx          # React Map GL — no WASM imports
-```
-
-Crate and generated output (outside `src/`):
-
-```
-wasm/geo-isochrone/
-├── Cargo.toml
-├── pkg/                     # wasm-pack output; only src/features/isochrone/wasm.ts imports it
-└── src/
-```
-
----
-
-## Loading strategy
-
-**Do:** lazy-init WASM when the feature mounts or when user triggers a heavy action.
+Init WASM lazily, when the feature mounts or the user starts a heavy action. A top-level `await init()` in a module the entry imports blocks first paint.
 
 ```typescript
 // useIsochrone.ts
 import { useMutation } from '@tanstack/react-query'
-import { bufferPolygon } from './wasm'
+import { bufferPolygon } from './wasm' // calls ensureWasm() inside
 
 export function useBufferPolygon() {
   return useMutation({
@@ -89,29 +50,10 @@ export function useBufferPolygon() {
 }
 ```
 
-**Do not:** top-level `await init()` in modules imported by the app entry — blocks first paint.
+Main-thread WASM is the default. Move to a Worker only when profiling shows it still blocks. The Worker exposes the same `wasm.ts` API and passes the same GeoJSON strings or bincode bytes as messages.
 
-**Do not:** import `pkg/` from map components, utils barrels, or shared `lib/` — only from `wasm.ts`.
+## Troubleshooting
 
----
-
-## Worker alternative (optional)
-
-If WASM still blocks the main thread after optimization:
-
-- Run the same `wasm.ts` API from a dedicated Worker (`new Worker(new URL('./geo.worker.ts', import.meta.url))`).
-- Keep GeoJSON/bincode as the Worker message payload — same types as direct WASM calls.
-
-Default: main-thread WASM is fine until profiling says otherwise.
-
----
-
-## Dev troubleshooting
-
-| Symptom                                       | Fix                                                    |
-| --------------------------------------------- | ------------------------------------------------------ |
-| `Failed to fetch dynamically imported module` | Re-run `wasm-pack build`; check `optimizeDeps.exclude` |
-| `WebAssembly.instantiate` error               | Match `--target web`; ensure plugins run before build  |
-| Stale pkg after Rust change                   | Rebuild wasm before Vite HMR picks up JS-only changes  |
-
-Docs: [wasm-bindgen book](https://rustwasm.github.io/docs/wasm-bindgen/), [Vite llms.txt](https://vite.dev/llms.txt).
+- `Failed to fetch dynamically imported module`: re-run `wasm-pack build` and check `optimizeDeps.exclude`.
+- `WebAssembly.instantiate` error: build with `--target web`; check the plugins run before the build.
+- Stale `pkg/` after a Rust change: rebuild the crate; Vite HMR only sees JS changes.
