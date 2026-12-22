@@ -18,21 +18,20 @@ symlink it into projects.
 PBF_DIR="${OSM_PBFS_DIR:-$HOME/Development/_osm-pbfs}"; ls -lh "$PBF_DIR"
 ```
 
-Folder missing → read [references/setup.md](references/setup.md) first.
+If the folder is missing, read [references/setup.md](references/setup.md) first.
 
-In a project, also run `grep -s OSM_PBFS_DIR .env.example .env`: listed in
-`.env.example` but not set in `.env` → see "Ask the user first".
+In a project, also run `grep -s OSM_PBFS_DIR .env.example .env`. If
+`.env.example` lists it and `.env` does not set it, see "Ask the user first".
 
 ## Rules
 
 1. Analyse OSM data from a PBF (osmium, pyosmium, osm2pgsql), not with Overpass
    Turbo or postpass: a local extract is complete, reproducible and has no
    rate limits or timeouts.
-2. Symlink, never copy, a PBF from the cache into a repo.
-3. Never download an extract that is already in the cache, unless it is too
-   old for the task (see below).
-4. A missing extract goes into the cache, then gets symlinked.
-5. Never commit `.osm.pbf` files; make sure `*.osm.pbf` is gitignored.
+2. Symlink a PBF from the cache into a repo; do not copy it.
+3. Download an extract only when the cache lacks it or it is too old for the
+   task (see below). Download into the cache, then symlink.
+4. Keep `*.osm.pbf` in `.gitignore`; never commit PBFs.
 
 ```bash
 PBF_DIR="${OSM_PBFS_DIR:-$HOME/Development/_osm-pbfs}" # repeat in every Bash call; shell state does not persist
@@ -50,23 +49,27 @@ current data:
 osmium fileinfo --no-progress -g header.option.osmosis_replication_timestamp "$PBF_DIR/berlin-latest.osm.pbf"
 ```
 
-- Up to about a week old, extract inside Germany: update it in place to the
-  latest minute (needs `osmium` and `uv`; Berlin, 2.5 days old: about 2 minutes):
-  `bun <this skill's folder>/scripts/update-to-minute.ts berlin` (or
-  `brandenburg`, `germany`, …).
+- Up to about a week old and inside Germany: update it in place to the latest
+  minute. Needs `osmium` and `uv`.
+
+  ```bash
+  bun ${CLAUDE_SKILL_DIR}/scripts/update-to-minute.ts berlin # or brandenburg, germany, …
+  ```
+
 - Older, or outside Germany: download the Geofabrik file again over the cached
-  one (at most a day old; ask before multi-GB downloads), then update if needed.
+  one (Geofabrik files are at most a day old; ask before multi-GB downloads),
+  then update if needed.
 
 How it works, failures and limits:
 [references/minute-updates.md](references/minute-updates.md).
 
 ## Ask the user first
 
-- The project holds a real (not symlinked) copy: offer to replace it with a
-  symlink; delete the duplicate only after they confirm, with `trash`, not `rm`.
+- The project holds a real copy, not a symlink: offer to replace it with a
+  symlink. Delete the copy only after they confirm, with `trash`, not `rm`.
 - The user wants a private copy: follow that.
-- The project's `.env.example` lists `OSM_PBFS_DIR` (the project's own opt-in
-  to read extracts from the cache, e.g. tilda-geo mounts it read-only into
-  Docker processing; not the shell variable) but its `.env` does not set it:
-  ask once whether to add `OSM_PBFS_DIR=<absolute path of $PBF_DIR>` to `.env`.
-  Never edit `.env.example`; if they decline, drop it.
+- The project's `.env.example` lists `OSM_PBFS_DIR` but its `.env` does not
+  set it: ask once whether to add `OSM_PBFS_DIR=<absolute path of $PBF_DIR>`
+  to `.env`. This entry is the project's own opt-in to read the cache (tilda-geo
+  mounts it read-only into Docker processing), separate from the shell variable.
+  Never edit `.env.example`. If they decline, drop it.

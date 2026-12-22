@@ -5,15 +5,15 @@ One-time per machine. The skill looks in `$OSM_PBFS_DIR`, falling back to
 
 1. Ask the user where the cache should live. Default: `~/Development/_osm-pbfs`.
    Use a disk with room for the Germany extract (about 5 GB).
-2. Another location: tell the user to add this to their shell profile
+2. For another location, tell the user to add this to their shell profile
    (`~/.zshrc`) and open a new shell:
 
    ```bash
    export OSM_PBFS_DIR="/path/to/osm-pbfs"
    ```
 
-   This session does not see the new export yet: use the chosen path directly
-   until Claude Code is restarted.
+   This session does not see the export: use the chosen path directly until
+   Claude Code restarts.
 
 3. Create the folder and fetch the small Berlin extract to start with:
 
