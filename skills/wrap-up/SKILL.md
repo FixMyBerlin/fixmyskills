@@ -46,20 +46,20 @@ Run in parallel:
 ```bash
 git rev-parse --path-format=absolute --show-toplevel --git-dir --git-common-dir
 git branch --show-current
-git status -sb
+git status
 git worktree list
 git stash list
 ```
 
 - **Linked worktree:** `--git-dir` differs from `--git-common-dir`. Equal → primary checkout: stop.
-- **Base branch:** the one the user named; else `develop` if it exists; else `main`.
+- **Base branch:** the one the user named; else `develop` if `git show-ref --verify -q refs/heads/develop` succeeds; else `main`.
 - **Base checkout:** the path in `git worktree list` that has the base checked out. None → stop.
-- **Stop** on detached HEAD, when the current branch is the base, or during a rebase, merge or
-  cherry-pick.
+- **Stop** on detached HEAD, when the current branch is the base, or when the first lines of
+  `git status` say a rebase, merge or cherry-pick is in progress.
 - **Nothing to land:** `git rev-list --count <base>..HEAD` is zero and the tree is clean. Still run
   Steps 2 and 3, then skip Steps 4 to 9.
-- For Step 3, note the upstream (`git rev-parse --abbrev-ref @{upstream}`) and an open PR
-  (`gh pr list --head <branch> --state open`).
+- For Step 3, note whether the branch is pushed (`git ls-remote --heads origin <branch>` prints a
+  line) and an open PR (`gh pr list --head <branch> --state open`).
 
 ## Step 2: Chat settled
 
@@ -76,10 +76,13 @@ Anything open → stop. List it and ask whether to finish it first or close anyw
 
 The user should not have to come back halfway through the close. Collect every decision the close
 needs. Ask them in one ask-question call with at most four questions; merge or drop the least
-important. Nothing to decide → skip this step.
+important. A dropped question takes the safe default: no GitHub write, keep the remote branch, keep
+the stash, keep the volume, do not archive. Name each in the summary. Nothing to decide → skip this
+step.
 
-- **Pushed branch:** the branch has an upstream, so landing rewrites its pushed commits. Offer:
-  "land anyway, delete the remote branch", "land anyway, keep it", or stop.
+- **Pushed branch:** landing rewrites its pushed commits. Offer: "land anyway, delete the remote
+  branch", "land anyway, keep it", or stop. Deleting the remote branch while the PR stays open makes
+  GitHub close the PR. Delete it only once the base is pushed; else keep it and report.
 - **Open PR** for the branch: offer to close it after landing with a comment that it landed by
   rebase, or to leave it.
 - **Issue:** look for a related issue:
@@ -93,8 +96,8 @@ important. Nothing to decide → skip this step.
 - **Push and watch:** ask only when the user has not said yet and `.github/workflows` has workflows
   that run on a push to the base.
 - **Stashes of this branch:** stashes are repo-wide. Attribute each by its `WIP on <branch>:` or
-  `On <branch>:` prefix and `git stash show --stat`. Offer: commit the contents, drop, or keep and
-  stop the close.
+  `On <branch>:` prefix and `git stash show --stat`. Offer: commit the contents, drop, or keep (stashes
+  survive the worktree removal; name it in the summary).
 - **Leftovers whose fate is unclear:** untracked files (see Step 7), and a Docker volume that may
   hold unique data (see `references/runtime-cleanup.md`, steps 1 to 3).
 - **Archive:** the user did not type `/wrap-up` and did not ask to archive → ask whether to archive
@@ -107,8 +110,8 @@ Never write to GitHub without a yes from this step or from the user's request.
 Run skill `clean-commits`. It commits a dirty tree and tidies unpushed commits (groups, fixups,
 messages).
 
-On a branch with an upstream, use `@{upstream}` as the autosquash base, so pushed commits stay as
-they are.
+On a pushed branch, use `origin/<branch>` as the autosquash base, so pushed commits stay as they
+are.
 
 Then go on. Do not stop for the user to read the commits; Step 5 reviews them.
 
@@ -123,7 +126,8 @@ Skip when nothing new came in or the change is trivial (copy, a config line, doc
 The user may also say whether to review and what to focus on.
 
 - Pick reviewer model and effort from the "Code review" section of `~/.claude/rules/model-policy.md`.
-- Use `/code-review high` for algorithms, data processing, geometry, auth or migrations.
+- Default: `/code-review medium`. `high` for algorithms, data processing, geometry, auth or
+  migrations.
 - Pass the user's focus in words.
 - Fix confirmed findings. Fold the fixes into their commits with `clean-commits`.
 - Name the findings you left unfixed.
@@ -144,56 +148,71 @@ Commit doc changes with `clean-commits`.
 
 ## Step 7: Land on the base branch
 
-**Untracked files.** List them with `git status --porcelain --untracked-files=all --ignored`.
+**Untracked files.** List them with `git status --porcelain --ignored`. It collapses directories;
+look into those that may hold notes or plans (`ls <dir>`).
 
 - Copy what is worth keeping (plan or note `.md` files the user still wants) into the base checkout
   at the same path.
 - Plans under `~/.claude/plans/` need no copy.
 - Never copy env files, secrets, worktree-only stack config, `node_modules`, builds or caches.
 
-**Rebase onto the local base, then fast-forward the base in its own checkout:**
+**Land in this order:**
 
-```bash
-git rebase <base>
-git -C <base-checkout> merge --ff-only <branch>
-```
+1. Only when Step 8 will push: bring in the remote.
 
-- **Step 8 will push:** bring in the remote first, then rebase:
+   ```bash
+   git fetch origin <base>
+   git -C <base-checkout> merge --ff-only origin/<base>
+   ```
 
-  ```bash
-  git fetch origin <base>
-  git -C <base-checkout> merge --ff-only origin/<base>
-  ```
+2. Rebase onto the local base.
 
-- Resolve conflicts. Never skip hooks.
+   ```bash
+   git rebase <base>
+   ```
+
+3. Fast-forward the base in its own checkout.
+
+   ```bash
+   git -C <base-checkout> merge --ff-only <branch>
+   ```
+
+- Never skip hooks.
 - No fast-forward possible → stop. Never create a merge commit.
-- **Base checkout has uncommitted edits:** set them aside around the fast-forward.
+
+**A fast-forward refuses** (either one above). Try it first; handle the base checkout only when git
+refuses.
+
+- **Local changes would be overwritten:** set the edits aside around the fast-forward.
 
   ```bash
   git -C <base-checkout> stash push -u -m "wrap-up <branch> <timestamp>"
-  git -C <base-checkout> stash list --format='%H %gs'   # note the SHA of that entry
+  git -C <base-checkout> stash list --format='%gd %H %gs'   # note the SHA of that entry
   # fast-forward
   git -C <base-checkout> stash apply <sha>
-  git -C <base-checkout> stash drop stash@{<n>}         # the entry with that message
+  git -C <base-checkout> stash list --format='%gd %H %gs'   # again: the index may have moved
+  git -C <base-checkout> stash drop <%gd of the line with that SHA>
   ```
 
   A conflict on apply → stop and hand it to the user. Report those edits as still uncommitted.
 
-- **Fast-forward refuses because an untracked file would be overwritten** (often a copy from above):
-  move that file aside, fast-forward, then put the copy back.
+- **An untracked file would be overwritten** (often a copy from above): move it aside, fast-forward,
+  then diff it with the now tracked file. Keep the copy only if it differs, and report it as an
+  uncommitted edit.
 
 ## Step 8: Push and watch Actions
 
-Only when the user asked ("push and monitor actions", "push to staging") or said yes in Step 3.
+Only when the user asked ("push and monitor actions", "push to staging", the argument `deploy`) or
+said yes in Step 3.
 
 ```bash
 git -C <base-checkout> push origin <base>
-gh run list --commit <sha> --json databaseId,workflowName,status
+gh run list --commit "$(git -C <base-checkout> rev-parse HEAD)" --json databaseId,workflowName,status,conclusion
 gh run watch <run-id> --exit-status
 ```
 
 - Watch every run the push started, the deploy included, in the background. Runs can take a few
-  seconds to show up.
+  seconds to show up. Still `[]` after about 30 s → no workflow ran on this push; say so.
 - A run fails → read `gh run view <run-id> --log-failed`, report it and stop. Fix only after the
   user agrees.
 - How a push reaches staging is project-specific. Follow the project's `CLAUDE.md`; ask when it is
@@ -208,9 +227,16 @@ or a quoted heredoc so line breaks survive.
 
 - **Issue comment:** what landed (base, short SHA, pushed or local only) and what is left.
 - **New issue** in `FixMyBerlin/private-issues`: the problem, what landed, what is left.
-- **PR:** only once the base is pushed, close it with `gh pr close <n> --comment "…"`: it landed by
-  rebase onto `<base>` at `<sha>`. Base not pushed → leave the PR open and say so.
-- **Remote branch:** delete it with `git push origin --delete <branch>` only when Step 3 said so.
+- **PR:** only once the base is pushed. Comment that it landed by rebase onto `<base>` at `<sha>`,
+  then close it. Base not pushed → leave the PR open and say so.
+
+  ```bash
+  gh pr comment <n> --body-file <file>
+  gh pr close <n>
+  ```
+
+- **Remote branch:** delete it with `git push origin --delete <branch>` only when Step 3 said so and
+  the base is pushed.
 
 ## Step 10: Runtime, branch, folders
 
@@ -231,8 +257,6 @@ git -C <base-checkout> branch -d <branch>
 git branch --list <branch>                                        # must print nothing
 ```
 
-Use `-D` only when the user allows deleting an unmerged branch.
-
 **Worktree.** Archiving the session in Step 11 removes it. Never `git worktree remove` the folder
 this session runs in. Without the desktop app, tell the user to run
 `git -C <base-checkout> worktree remove <worktree-path>`, or `git worktree prune` once the folder is
@@ -242,7 +266,11 @@ gone.
 folders.
 
 - Not while you wait for an answer. Never in the primary checkout.
-- Skip it when `lsof -d cwd | grep -F <worktree-path>` lists a process, or its Docker stack is up.
+- Skip it when a dev process runs in the worktree, or its Docker stack is up:
+
+  ```bash
+  lsof -a -d cwd -c node -c bun -c cargo -c python | grep -F <worktree-path>
+  ```
 
 ```bash
 git -C <worktree-path> ls-files -oi --exclude-standard --directory \
@@ -278,8 +306,7 @@ Anything stopped or open → do not archive; say what is left.
 
 ## Safety
 
-- No push, no force push, no hard reset, no deleting remote branches unless asked.
-- No GitHub comment, issue or PR change without a yes.
+- No force push, no hard reset, no `git branch -D` without a yes.
 - No `git stash drop` or `git stash clear` of a stash this close did not create, without a yes.
 - Never rewrite pushed history while tidying commits.
 - Docker: only resources of this worktree's stack; never prune globally.

@@ -1,15 +1,20 @@
 # Worktree runtime: dev server and Docker stack
 
-A worktree often has its own dev server and its own Docker Compose project (containers, network,
-database volume). Removing the folder does not stop or delete them; they keep ports and disk space.
-
-Clean up before the branch and worktree go. The stack id usually lives in a worktree-only file
-(`.env.local`, a compose override) that is gone once the worktree is removed.
+A worktree often has its own dev server and Docker Compose project; removing the folder stops
+neither, so clean up before the branch and worktree go.
 
 ## 1. Find what belongs to this worktree
 
-Read the compose project name (the stack id) from the worktree's env files. List its resources by
-the compose label, not by a name match, so a stack with a similar name is not hit:
+Find the stacks started from this worktree by their compose working directory, not by a name match,
+so a stack with a similar name is not hit. An env file (`.env.local`, a compose override) may name
+the stack id as a hint.
+
+```bash
+docker ps -a --filter label=com.docker.compose.project.working_dir=<worktree-path> \
+  --format '{{.Label "com.docker.compose.project"}}' | sort -u
+```
+
+For each stack id, list its resources by the project label:
 
 ```bash
 docker ps -a --filter label=com.docker.compose.project=<stack-id> --format '{{.Names}}\t{{.Status}}'
@@ -19,6 +24,7 @@ docker system df -v   # volume sizes, for the question in step 3
 ```
 
 Also note a dev server started from this worktree: its port and which tool or terminal started it.
+Nothing listed and no dev server: skip this file and say so in the summary.
 
 ## 2. Leave shared stacks alone
 
@@ -46,13 +52,9 @@ First stop the worktree's dev server, through the tool or terminal that started 
 Then remove only this stack. Never run `docker system prune` or `docker volume prune`.
 
 ```bash
-docker compose -p <stack-id> down --remove-orphans             # keeps volumes
-docker compose -p <stack-id> down --remove-orphans --volumes   # also removes its volumes
+docker compose -p <stack-id> down             # keeps volumes
+docker compose -p <stack-id> down --volumes   # also removes its volumes
 ```
 
 Run the list commands from step 1 again. Nothing with the stack id may be left, and other stacks
 must still run.
-
-## No runtime of its own
-
-No stack id, attach-only, nothing running: skip this and say so in the summary.
