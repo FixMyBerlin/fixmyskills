@@ -4,16 +4,14 @@ All bullets below are **target output** (German). Annotations are English.
 
 ## Commit subject → user bullet
 
-| Commit subject (internal)                                                                                 | User bullet (German — write like this)                                                                                            |
-| --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `fix(map): clamp viewport on region change`                                                               | **Karte:** Beim Wechsel der Region zoomt die Karte automatisch auf den passenden Ausschnitt.                                      |
-| `feat(export): include custom properties in GeoJSON`                                                      | **Export:** Heruntergeladene GeoJSON-Dateien enthalten wieder alle Eigenschaften der Objekte.                                     |
-| `chore: bump maplibre to 5.2`                                                                             | _(omit — no visible change)_                                                                                                      |
-| `fix(auth): clear session cookie on logout`                                                               | Behoben: Nach dem Abmelden wurden noch Daten der vorherigen Sitzung angezeigt.                                                    |
-| `refactor: extract region loader`                                                                         | _(omit)_                                                                                                                          |
-| `fix: tooltip position on iPad`                                                                           | **Karte:** Hinweise an Kartenobjekten erscheinen auf dem iPad wieder an der richtigen Stelle.                                     |
-| `feat(list): add column drag handles` + `feat(list): persist column order in URL` _(one feature — merge)_ | **Listenansicht:** Spalten lassen sich per Drag & Drop sortieren; die gewählte Reihenfolge bleibt beim Teilen des Links erhalten. |
-| `feat(processing): refresh bike lane dataset`                                                             | **Processing:** Radwege-Daten wurden auf den aktuellen OSM-Stand aktualisiert.                                                    |
+- `fix(map): clamp viewport on region change` → **Karte:** Beim Wechsel der Region zoomt die Karte automatisch auf den passenden Ausschnitt.
+- `feat(export): include custom properties in GeoJSON` → **Export:** Heruntergeladene GeoJSON-Dateien enthalten wieder alle Eigenschaften der Objekte.
+- `chore: bump maplibre to 5.2` → _(omit — no visible change)_
+- `fix(auth): clear session cookie on logout` → Behoben: Nach dem Abmelden wurden noch Daten der vorherigen Sitzung angezeigt.
+- `refactor: extract region loader` → _(omit)_
+- `fix: tooltip position on iPad` → **Karte:** Hinweise an Kartenobjekten erscheinen auf dem iPad wieder an der richtigen Stelle.
+- `feat(list): add column drag handles` + `feat(list): persist column order in URL` _(one feature — merge)_ → **Listenansicht:** Spalten lassen sich per Drag & Drop sortieren; die gewählte Reihenfolge bleibt beim Teilen des Links erhalten.
+- `feat(processing): refresh bike lane dataset` → **Processing:** Radwege-Daten wurden auf den aktuellen OSM-Stand aktualisiert.
 
 ## Good vs bad bullets
 

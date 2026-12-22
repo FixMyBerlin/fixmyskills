@@ -7,89 +7,51 @@ disable-model-invocation: true
 
 # User changelog (end-user release notes)
 
-Weekly workflow: summarize changes since the last run as plain German bullet points — **only** what end users can see, do, or notice. Not a technical changelog.
+Each week, summarize the changes since the last run as plain German bullets. List only what end users can see, do or notice. This is not a technical changelog.
 
-If there are **pending changes** when done (e.g. `docs/user-changelog.md`), use skill `clean-commits` to run `bun run check` and draft the English commit message before committing.
+The file is `docs/user-changelog.md` in the project (structure: [references/user-changelog.md](references/user-changelog.md)). A monorepo has one file for all packages. Each run prepends a new section at the top. The SHA range lives in the section heading; there is no separate state file.
 
-## File
+## Step 1: Start SHA
 
-[`docs/user-changelog.md`](references/user-changelog.md) in the project (structure reference; adjust path per project once).
-
-Each run prepends a new section at the **top**. SHA boundaries live in the heading — no separate state file.
-
-## Checklist
-
-```
-- [ ] Step 1: Resolve last SHA boundary
-- [ ] Step 2: Build commit list (from → to)
-- [ ] Step 3: Triage commits from subject/body (diff only if needed)
-- [ ] Step 4: Write user-facing bullets in German
-- [ ] Step 5: Prepend new section to docs/user-changelog.md
-- [ ] Step 6: Commit/push only when the user explicitly asks
-```
-
-## Step 1: Last SHA boundary
-
-Read [`docs/user-changelog.md`](references/user-changelog.md) (project path). The top heading is fixed — parsing is straightforward; no script required.
-
-```markdown
-## Zusammenfassung von `abc1234` bis `def5678` (2025-06-30)
-```
-
-- **Start this run:** `def5678` (`bis` from the latest section)
-- **End:** `HEAD` — omit in `git log` (`<FROM>..`); use `git rev-parse --short HEAD` for the new heading’s `bis` SHA
-
-To resolve `FROM` in the shell (same result as reading the file):
+The start of this run is the `bis` SHA in the top heading:
 
 ```bash
-FROM=$(grep -m1 '^## Zusammenfassung von' docs/user-changelog.md 2>/dev/null \
-  | sed -E 's/.*bis `([^`]+)`.*/\1/'); echo "FROM=$FROM"
-# FROM empty → first run (ask user for a start SHA/tag/range)
+grep -m1 '^## Zusammenfassung von' docs/user-changelog.md 2>/dev/null \
+  | sed -E 's/.*bis `([^`]+)`.*/\1/'
+# empty output → first run: ask the user for the start (a tag, "last 2 weeks", or a SHA); do not guess
 ```
 
-Shell variables do not survive between agent tool calls: use the printed SHA literally in Step 2 (an empty `FROM` there makes `git log ..` print nothing, which looks like an empty week).
-
-**First run** (`FROM` empty — file missing, empty, or no heading): ask the user — e.g. since tag `v1.2.0`, last 2 weeks, or an explicit SHA. Do not guess.
+Shell variables do not survive between tool calls. Paste the printed SHA into Step 2; an empty `FROM` makes `git log ..` print nothing, which looks like an empty week.
 
 ## Step 2: Commit list
 
-`FROM..` with no right side means through `HEAD` (same as `FROM..HEAD`).
-
-Use **`--reverse`** (oldest first): work landed in that order, follow-up commits for the same feature usually come later, and merging several commits into one bullet is easier when reading forward in time. Write bullets in the same order.
-
 ```bash
-git log <FROM>.. --no-merges --reverse \
-  --format='%h%n%s%n%b%n---'
+git log <FROM>.. --no-merges --reverse --format='%h%n%s%n%b%n---'
+git rev-parse --short HEAD   # the `bis` SHA of the new heading
 ```
 
-Skip merge commits. Usually **omit** Dependabot, CI-only, format, and lint commits unless the message clearly describes user-visible impact.
+Oldest first, because follow-up commits for one feature come later and are easier to merge into one bullet. Write the bullets in the same order.
 
-## Step 3: Relevance — title first, diff rarely
+## Step 3: Triage
 
-Per commit:
+Decide from subject and body. Open the diff only when the message is unclear, and then only `git show <sha> --stat` or the relevant UI paths.
 
-1. **Read subject + body** — usually enough; translate to German in Step 4. Open the diff only when the message is unclear.
-2. **Include** when end users can **see, do, or understand** something differently (UI, maps, export, login, noticeable performance, new capability, visible bugfix).
-3. **Omit:** refactors, tests, types, deps, internal APIs, migrations with no visible effect, developer-only docs.
-4. **Diff only** when the commit message is unclear or contradictory — then `git show <sha> --stat` or targeted UI paths, not the full patch.
+- **Include:** anything users see, do or understand differently: UI, maps, export, login, noticeable performance, new capability, visible bugfix.
+- **Omit:** refactors, tests, types, dependencies (Dependabot), CI, lint, format, internal APIs, migrations with no visible effect, developer docs. Include such a commit only when its message names a user-visible effect.
+- Merge commits that describe the same visible change into one bullet.
+- Skip topics that an earlier section already covers.
 
-Merge multiple commits into **one** bullet when they describe the same visible change.
+## Step 4: Wording (German)
 
-## Step 4: Wording (German, end-user)
+- Active voice, short, no jargon ("Refactor", "Loader", "PR", package names).
+- No direct address (neither du nor Sie): „Karten laden schneller", not „Sie können jetzt …".
+- Area prefix when it helps scanning: **Karte:**, **Export:**, **Anmeldung:**. In a monorepo, name the package or surface (**Processing:** for `processing/`).
+- Fixes start with `Behoben:` and describe the visible problem, not the broken code.
+- No issue or PR numbers, author names or SHAs in bullets.
 
-Write bullets in **German**:
+Examples: [references/examples.md](references/examples.md).
 
-- Active voice, short, no jargon (no “refactor”, “loader”, “PR”, package names).
-- No direct address (neither du nor Sie): „Karten laden schneller“, not „Sie können jetzt …“.
-- **Area prefix** when it helps scanning — e.g. **Karte:**, **Export:**, **Anmeldung:**. In a **monorepo**, one shared `docs/user-changelog.md`; use the prefix for the package or surface (e.g. **Processing:** for `processing/`, **Karte:** for the app map UI).
-- Fixes start with **Behoben:** and describe the user-visible problem, not the broken code.
-- No issue/PR numbers, author names, or SHAs inside bullets.
-
-Good and bad examples: [examples.md](references/examples.md).
-
-## Step 5: New section
-
-**Prepend** to `docs/user-changelog.md` (newest period first). Use this **German** template:
+## Step 5: Prepend the section
 
 ```markdown
 ## Zusammenfassung von `def5678` bis `f0a1b2c` (2025-07-07)
@@ -99,34 +61,21 @@ Good and bad examples: [examples.md](references/examples.md).
 - Behoben: Nach dem Abmelden wurde die Karte nicht aktualisiert.
 ```
 
-- Date = run date (not per-commit dates).
-- Short SHAs in backticks in the heading.
-- Blank line after the heading, then bullets.
+The date is the run date. With no relevant commits, still add the section with the single bullet `Keine nutzerrelevanten Änderungen in diesem Zeitraum.`, so the next run starts at the right SHA.
+
+When the file grows too long, move older sections to `docs/archive/user-changelog-YYYY.md`. The top section stays as the anchor for the next run.
 
 ## Step 6: Commit
 
-Only when the user explicitly asks to commit — follow skill `clean-commits` for `bun run check` and the commit message:
+Commit or push only when the user asks. Then follow skill `clean-commits`, with an English message:
 
-```bash
-git add docs/user-changelog.md
-git commit -m "$(cat <<'EOF'
+```
 Dev: Update user changelog
 
 Summary def5678..f0a1b2c
-EOF
-)"
 ```
-
-Changelog file content stays **German**; the commit subject/body for this doc update stays **English**.
-
-## Notes
-
-- **No duplicates:** do not repeat topics already covered in earlier sections, even if new commits touch the same files.
-- **Empty week:** still add a section with: `Keine nutzerrelevanten Änderungen in diesem Zeitraum.` — update boundaries so the next run starts correctly.
-- **Monorepos:** one changelog file for the repo — include all packages in `git log`. Disambiguate with area prefixes (**Processing:**, **Karte:**, …), not separate files per package.
-- **Archive:** if the file grows too long, move older sections to `docs/archive/user-changelog-YYYY.md` — the top section and its `bis` SHA remain the anchor for the next run.
 
 ## Related
 
-- skill `clean-commits` — `bun run check` + commit when landing the changelog
-- skill `review-dependabot` — do not list Dependabot commits as user changes
+- skill `clean-commits`: `bun run check` and the commit
+- skill `review-dependabot`: its commits are not user changes
