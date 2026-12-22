@@ -2,7 +2,7 @@
 name: rust-wasm-geo
 description: >-
   Rust/WASM geo in FMC React apps: when to leave Turf, crate choice, wasm-bindgen, Vite integration.
-  Use for slow Turf, routing, isochrones, spatial indexes or wasm-pack.
+  Use for slow Turf, OSM parsing, routing, isochrones, spatial indexes or wasm-pack.
 user-invocable: true
 ---
 

@@ -36,7 +36,7 @@ Each repo either commits `pkg/` or regenerates it in CI before `vite build`. Pic
 
 ## Loading
 
-Init WASM lazily, when the feature mounts or the user starts a heavy action. A top-level `await init()` in a module the entry imports blocks first paint.
+Init WASM lazily, when the user starts a heavy action. A top-level `await init()` in a module the entry imports blocks first paint.
 
 ```typescript
 // useIsochrone.ts
