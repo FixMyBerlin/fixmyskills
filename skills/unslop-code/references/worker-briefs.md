@@ -1,6 +1,6 @@
 # Worker briefs (unslop-code)
 
-Paste the Explore brief into `Explore` and the implementer brief into `implementer` (models: see [SKILL.md](../SKILL.md) → Models). Fill in `<base>`, the repo root and the skill name. Prepend this common block to every brief:
+Paste the Explore brief into `Explore` and the implementer brief into `implementer` (see Agents in [SKILL.md](../SKILL.md)). Fill in `<base>`, the repo root and the skill name. Prepend this common block to every brief:
 
 > Range: `<base>...HEAD` (merge-base), never `<base>` alone. Repo-wide `rg` is discovery only: intersect the hits with `git diff --name-only <base>...HEAD` and work the branch files first. Do not change public API or behavior silently. Stay inside this phase's scope. If the phase finds nothing, say so and make no commit. Implementers: commit this phase only, as one commit via skill `clean-commits`. Return instead of implementing: unclear behavior changes and the phase's ask items, each as a stand-alone question with context; optional, style or "maybe" items as **secondary**; decision-hierarchy items that need design as **decision-lift follow-ups**.
 

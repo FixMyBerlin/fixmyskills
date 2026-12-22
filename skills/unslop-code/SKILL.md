@@ -1,6 +1,6 @@
 ---
 name: unslop-code
-description: Clean up LLM leftovers on a branch in phases with Haiku workers, one commit per phase.
+description: Clean up LLM leftovers on a branch in phases with subagent workers, one commit per phase.
 user-invocable: true
 disable-model-invocation: true
 argument-hint: '[base branch, default develop]'
@@ -12,18 +12,17 @@ You orchestrate only: spawn subagents with the Agent tool. Do not edit, grep the
 
 **Goal:** a clean new state of the app, without the compatibility layers that refactors leave behind.
 
-## Models
+## Agents
 
-Workers are the agents from skill `model-policy-setup` and run on Haiku `high`, so pass no `model` or `effort` for them. If the Agent tool lists no `implementer`, model-policy is not installed. Then pass `model: haiku`, `effort: high` on every worker call, `Explore` included (the built-in one otherwise runs on the session model; this skill explicitly asks for that effort), and use `general-purpose` in place of `implementer` and `verifier` (verifier: no edits).
+Workers are the `Explore`, `implementer` and `verifier` agents from skill `model-policy-setup`; they pin their model and effort, so pass neither. If the Agent tool lists no `implementer`, model-policy is not installed. Stop and ask the user to run `/model-policy-setup`.
 
-| Role               | Agent call                   |
-| ------------------ | ---------------------------- |
-| You (orchestrator) | Session model: **Opus 5.5**  |
-| Search             | `subagent_type: Explore`     |
-| Implementer        | `subagent_type: implementer` |
-| Verifier           | `subagent_type: verifier`    |
+| Role        | Agent call                   |
+| ----------- | ---------------------------- |
+| Search      | `subagent_type: Explore`     |
+| Implementer | `subagent_type: implementer` |
+| Verifier    | `subagent_type: verifier`    |
 
-Keep each worker brief small; split a phase by folder before it gets big. When a Haiku worker returns wrong or shallow work, re-run that one brief as `general-purpose`, `model: sonnet`, `effort: high` and say so in chat. A long run that did the work right needs no re-run. The rest of the model and effort policy is in the model-policy rule.
+Keep each worker brief small; split a phase by folder before it gets big. Models, efforts and escalation follow the model-policy rule.
 
 ## How each phase runs
 
