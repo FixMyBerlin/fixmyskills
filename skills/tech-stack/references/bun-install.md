@@ -4,6 +4,31 @@ Load for global store setup, Vite dev with globalStore, phantom deps, Docker ima
 
 **Templates:** [bunfig.toml](../examples/bunfig.toml.template) (local/dev) · [bunfig.netlify.toml](../examples/bunfig.netlify.toml.template) (Netlify `bun install`)
 
+## Pin the Bun version
+
+Pin one exact version in one place, `.bun-version` in the repo root. Everything else reads it or is checked against it:
+
+```yaml
+# CI
+- uses: oven-sh/setup-bun@v2
+  with:
+    bun-version-file: .bun-version
+```
+
+```dockerfile
+# Docker: a literal tag, no ARG, so Dependabot (ecosystem docker) keeps bumping it
+FROM oven/bun:<version>-debian
+```
+
+```jsonc
+// package.json: no packageManager field
+"engines": { "bun": ">=<version>" }
+```
+
+- A CI check fails when `.bun-version`, the Dockerfile tags, `engines.bun` and Netlify's `BUN_VERSION` disagree, so a Dependabot bump of one of them becomes a deliberate upgrade. Reference: tilda-geo `.github/scripts/verify-bun-version.ts`.
+- `predev` warns when the local Bun differs from the pin, and when npm has a newer Bun. Tell the user about a newer Bun and ask before upgrading.
+- Version numbers in this skill are minimums for features, not the version to use.
+
 ## Decisions (not in templates)
 
 - Bun [≥ 1.3.14](https://bun.com/blog/bun-v1.3.14) — `rm -rf node_modules && bun install` after Bun or bunfig changes
@@ -24,11 +49,11 @@ Load for global store setup, Vite dev with globalStore, phantom deps, Docker ima
 ```toml
 # netlify.toml
 [build.environment]
-BUN_VERSION = "1.4.4" # the local Bun version
+BUN_VERSION = "<version>" # same as .bun-version; Netlify does not read that file
 BUN_FLAGS = "--frozen-lockfile --config=bunfig.netlify.toml"
 ```
 
-**`BUN_VERSION` is required.** Netlify's build image defaults to an older Bun (1.3.12 in November 2026). It cannot read a `bun.lock` written by Bun 1.4 (`"lockfileVersion": 3`) and fails within seconds with `UnknownLockfileVersion` in "Install dependencies". GitHub CI and the local build stay green. Set it to the Bun version that writes the lockfile, and raise it with the next Bun upgrade.
+**`BUN_VERSION` is required.** Netlify's build image defaults to an older Bun, which cannot read a `bun.lock` written by Bun 1.4 (`"lockfileVersion": 3`) and fails within seconds with `UnknownLockfileVersion` in "Install dependencies". GitHub CI and the local build stay green. Keep it equal to `.bun-version`; the CI check above enforces that.
 
 `--config` replaces the project `bunfig.toml` instead of merging, so Netlify gets a project-local tree while `bunfig.toml` keeps `globalStore` for local/dev. No `--linker=hoisted` needed.
 
@@ -63,6 +88,8 @@ List packages that must stay under `node_modules/.bun/<pkg>@…/` (real dir, not
 ```
 
 Also use this when TypeScript peer/lib resolution breaks because a type-shipping package lives in the global store (e.g. `bun-types` needing `undici-types` without DOM; UI libs whose `.d.ts` walk for `@types/react`). Keep the list **small** — each entry leaves the shared store.
+
+A package installed under an npm alias (`"nitro": "npm:nitro-nightly@…"`) is listed under its real name (`nitro-nightly`). Bun ≥ 1.4.4 writes that name into the `trustedDependencies` of `bun.lock`; older Bun, including the one Dependabot runs, drops it, and the next local `bun install` adds it back. The install result is the same either way: commit the line and never revert it.
 
 After changing `trustedDependencies` or bunfig: `rm -rf node_modules && bun install`.
 
