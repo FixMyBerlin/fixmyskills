@@ -1,28 +1,22 @@
 # Effects: anti-patterns and alternatives
 
-Quick table and naming rules live in `SKILL.md`. If the honest name of an effect sounds like derived state, event handling, or "notify parent", the fix is usually **not** another effect. Standard cases (derived state, filtering in render, event handlers instead of effect chains, store id not object, controlled components, `useSyncExternalStore`) follow [You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect).
+The naming table is in `SKILL.md`. Standard cases follow [You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect). This file holds the FMC rules and examples.
 
-## 1. Derived values and expensive calculations
+## 1. Derived values
 
-Compute during render; never mirror props/state into state with an effect. React Compiler is on: no `useMemo` unless profiling shows a need (then use a named factory function).
+Calculate during render. Never mirror props or state into state with an effect. Add `useMemo` only when profiling shows a need (the Compiler is on).
 
 ## 2. Reset state on prop change
 
-Use `key`, not an effect with `setState`:
-
 ```tsx
-function ProfilePage({ userId }) {
-  return <Profile userId={userId} key={userId} /> // new key = fresh state
-}
+<Profile userId={userId} key={userId} /> // new key = fresh state
 ```
 
 ## 3. Event-specific logic
 
-Result of a click/submit (notifications, analytics, navigation) belongs in the event handler. An effect on the resulting state also fires on refresh or remount. Share logic between handlers by extracting a function.
+Put the result of a click or submit (notification, analytics, navigation) in the event handler. An effect on the resulting state also fires on refresh and remount.
 
-### Persist or sync on gesture, not on `isOpen` / transition flags
-
-Persist/sync in the gesture's handler, not in an Effect watching `isOpen`, `isExpanded`, or a transition flag; the effect also runs on mount, prop-driven close, and remount. If animation timing matters, use the library's close-complete callback (still gesture-tied). Smell: `persistOnClose`, `syncWhenClosed`, `saveDraftOnDismiss`.
+Persist or sync in the gesture's handler, not in an effect that watches `isOpen`, `isExpanded` or a transition flag. That effect also runs on mount, on a close driven by props and on remount. If animation timing matters, use the library's close-complete callback.
 
 ```tsx
 function handleDismiss() {
@@ -33,33 +27,32 @@ function handleDismiss() {
 
 ## 4. Passing data up to a parent
 
-Data flows down: the parent fetches (loader / React Query) and passes data to the child as props. Never have the child call `onFetched` from an effect.
+The parent fetches (loader or React Query) and passes the data down. A child never calls `onFetched` from an effect.
 
 ## 5. Data fetching
 
-No `useEffect` fetching: route loaders + React Query (see `tanstack-router-conventions`). That gives caching, cancellation and race handling.
+Use route loaders + React Query (skill `tanstack-router-conventions`), never `useEffect`.
 
 ## 6. App initialization
 
-Effects run twice in dev (Strict Mode), so one-time init (auth token check, loading localStorage) needs a module-level guard or module-level execution:
+Strict Mode runs effects twice in dev. Guard one-time init with a module-level flag:
 
 ```tsx
 let didInit = false
 
 function App() {
   useEffect(function initializeAppOnce() {
-    if (!didInit) {
-      didInit = true
-      loadDataFromLocalStorage()
-      checkAuthToken() // may invalidate token on a second call
-    }
+    if (didInit) return
+    didInit = true
+    loadDataFromLocalStorage()
+    checkAuthToken() // a second call may invalidate the token
   }, [])
 }
 ```
 
 ## 7. `useEffectEvent` for non-reactive effect logic
 
-Rules are in `SKILL.md`. Example: `theme` is read at its latest value without reconnecting.
+`theme` is read at its latest value without reconnecting:
 
 ```tsx
 import { useEffect, useEffectEvent } from 'react'
@@ -78,7 +71,7 @@ function ChatRoom({ roomId, theme }) {
         connection.disconnect()
       }
     },
-    [roomId], // theme omitted, read via onConnected
+    [roomId], // theme is read via onConnected
   )
 }
 ```
