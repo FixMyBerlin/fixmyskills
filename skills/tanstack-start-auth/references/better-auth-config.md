@@ -5,7 +5,7 @@ FMC choices and version-sensitive facts for `betterAuth()` / `createAuthClient()
 ## Setup
 
 ```bash
-bun add better-auth # version: see the app's package.json
+bun add better-auth
 # auth.server.ts with database + config; mount the handler (auth.md)
 bunx @better-auth/cli@latest generate # Prisma/Drizzle schema; `migrate` for the built-in adapter
 # check: GET /api/auth/ok → { "status": "ok" }
@@ -48,6 +48,8 @@ Where sessions live:
 
 Cookie cache strategies: `compact` (default), `jwt`, `jwe`. The cookie cache omits custom session fields; they are fetched again on read.
 
+Set `session.cookieCache.maxAge` for the cache lifetime. Bumping `session.cookieCache.version` invalidates all cached sessions.
+
 With `cookieCache` on, admin and role gates call `auth.api.getSession({ headers, query: { disableCookieCache: true } })`, so a stale cache cannot grant access.
 
 ## Users and accounts
@@ -59,7 +61,7 @@ With `cookieCache` on, admin and role gates call `auth.api.getSession({ headers,
 
 ## Security
 
-Keep `disableCSRFCheck` and `disableOriginCheck` off. Behind a proxy, set `advanced.ipAddress.ipAddressHeaders`.
+Keep `disableCSRFCheck` and `disableOriginCheck` off. `trustedOrigins` is the CSRF allow-list; a missing origin is a frequent cause of OAuth and preview-domain failures. Behind a proxy, set `advanced.ipAddress.ipAddressHeaders`.
 
 ## Plugins
 

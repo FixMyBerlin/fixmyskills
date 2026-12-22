@@ -7,7 +7,7 @@ Auth route, cookies, session helpers and protection patterns. `betterAuth({ ... 
 - **Server config**: `src/server/auth/auth.server.ts`
 - **Session helpers**: `src/server/auth/session.server.ts`
 - **Server functions for routes**: `src/server/auth/auth.functions.ts`
-- **Client**: `src/components/shared/auth/auth-client.ts` (or `src/lib/auth-client.ts`)
+- **Client**: `src/components/shared/auth/auth-client.ts`
 - **Auth API route**: `src/routes/api/auth.$.ts`
 - **Sign-in entry**: `src/routes/api/sign-in.<provider>.ts`
 
@@ -42,7 +42,7 @@ export const Route = createFileRoute('/api/auth/$')({
 Client-bundle leak check: depending on the Better Auth version, the plugin imports `@tanstack/react-start/server` dynamically (server only) or statically (leaks into the client). After every Better Auth upgrade, build and search the client chunks:
 
 ```bash
-grep -lE 'react-start/server|prisma' .output/public/assets/*.js # also grep other server-only markers
+grep -liE 'react-start/server|prisma' .output/public/assets/*.js # also grep other server-only markers
 ```
 
 If a leak returns, forward the cookies by hand in a `*.server.ts` handler.
