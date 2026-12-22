@@ -4,6 +4,9 @@ description: >-
   FMC Prisma schema conventions: model, field and relation naming, renames, client regeneration,
   migrations. Use when editing or reviewing schema.prisma.
 user-invocable: true
+paths:
+  - '**/schema.prisma'
+  - '**/prisma/migrations/**'
 ---
 
 # Prisma
