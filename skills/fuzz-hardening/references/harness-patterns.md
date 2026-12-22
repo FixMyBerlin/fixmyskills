@@ -19,14 +19,12 @@ Use it as `{ numRuns: fuzzRuns }`. DB-backed harnesses: `Math.min(fuzzRuns, 200)
 
 Pick per target. The first two cover most FMC boundaries.
 
-| Invariant           | Assertion                                                                                 | Typical target                                      |
-| ------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| **Rejects cleanly** | `schema.safeParse(anything)` never throws (custom `.transform` / `.refine` code can)      | Server function / API route input schemas           |
-| **Accepted ⇒ safe** | Whatever the schema accepts, the handler logic runs without throwing; numbers stay finite | Handler logic behind the schema, geo calculations   |
-| **Round-trip**      | `parse(stringify(x))` deep-equals `x` (or its normalized form, see search params)         | `routerSearch`, custom search serializers, encoders |
-| **Idempotent**      | `f(f(x)) === f(x)`                                                                        | slugify, normalize, trim/clean helpers              |
-| **Bounded output**  | Result within known range (lng/lat ranges, 0–100 %, length ≤ limit)                       | Geo math, percentages, truncation                   |
-| **Differential**    | Two implementations agree within tolerance                                                | WASM vs Turf (`rust-wasm-geo`), old vs new refactor |
+- **Rejects cleanly**: `schema.safeParse(anything)` never throws (custom `.transform` / `.refine` code can). Target: server function and API route input schemas.
+- **Accepted ⇒ safe**: whatever the schema accepts, the handler logic runs without throwing, and numbers stay finite. Target: handler logic behind the schema, geo calculations.
+- **Round-trip**: `parse(stringify(x))` deep-equals `x` or its normalized form (see search params). Target: `routerSearch`, custom search serializers, encoders.
+- **Idempotent**: `f(f(x)) === f(x)`. Target: slugify, normalize, clean helpers.
+- **Bounded output**: the result stays in a known range (lng/lat, 0–100 %, length ≤ limit). Target: geo math, percentages, truncation.
+- **Differential**: two implementations agree within tolerance. Target: WASM vs Turf (skill `rust-wasm-geo`), old vs new code in a refactor.
 
 ## Generators: valid-shaped vs hostile
 
