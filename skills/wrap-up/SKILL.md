@@ -294,6 +294,28 @@ git -C <worktree-path> ls-files -oi --exclude-standard --directory \
 Skip a `target` without a sibling `Cargo.toml` and a `.venv` without a sibling lockfile. Delete the
 rest with `rm -rf "<worktree-path>/<folder>"`.
 
+**Local leftovers** (both modes). Clean up what this session or an earlier one left in this repo.
+Decide yourself; the user does not track these. Ask only about unique work.
+
+```bash
+git worktree list
+git branch --format='%(refname:short) %(upstream:short)'
+```
+
+- **Backup and scratch branches** this session created (`backup/*`, temporary branches): delete
+  when `git cherry -v <base> <branch>` shows no `+` line, or the user confirmed the rewrite they
+  guarded. Pushed backups stay unless the user asked.
+- **Other worktrees of this repo** (not this session's own): remove with `git worktree remove
+<path>` and delete their branch when all hold:
+  - no live session runs in them (`list_sessions` with `include_archived: true`: archived, or no
+    session for that path),
+  - the tree is clean (`git -C <path> status --porcelain` prints nothing),
+  - `git cherry -v <base> <branch-or-HEAD>` shows no `+` line, or each `+` commit is already on the
+    base in other form (compare the diff).
+- **Unique work found** (a `+` commit, uncommitted files): small and clearly still right → adopt it
+  on the base as its own commit and name it in the summary; otherwise keep the worktree and ask in
+  the summary.
+
 ## Step 11: Summary, then archive
 
 Summary, terse, facts adapted:
@@ -304,7 +326,8 @@ Summary, terse, facts adapted:
 
 **Review:** … (level, findings fixed / left, or why skipped)
 **Docs / issue / PR:** … (or: nothing to do)
-**Cleanup:** branch deleted, Docker stack `<stack-id>` removed / kept because …, files copied …
+**Cleanup:** branch deleted, Docker stack `<stack-id>` removed / kept because …, files copied …,
+leftover worktrees and branches removed / kept because …
 **Skipped:** … (one line each)
 
 Continue in `<base-checkout>` on `<base>`.
@@ -323,7 +346,8 @@ Anything stopped or open → do not archive; say what is left.
 
 ## Safety
 
-- No force push, no hard reset, no `git branch -D` without a yes.
+- No force push, no hard reset without a yes. `git branch -D` only for leftovers that pass the
+  check under Local leftovers, otherwise with a yes.
 - No `git stash drop` or `git stash clear` of a stash this close did not create, without a yes.
 - Never rewrite pushed history while tidying commits.
 - Docker: only resources of this worktree's stack; never prune globally.
