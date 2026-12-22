@@ -29,7 +29,7 @@ import { MapProvider, Map, Source, Layer, useMap } from 'react-map-gl/maplibre'
 - **Feature highlight**: React holds the inspector and form state. The map shows it via `setFeatureState` (paint) or a React `filter` layer. Clear old state before setting new. Features need ids (`promoteId` for vector).
 - **Icons**: Fixed icons: `useMapImages`. Dynamic icons: `styleimagemissing` in a `useEffect` with `off()` cleanup and a `hasImage` guard.
 - **Map props**: `attributionControl={false}` on `<Map>` with `<AttributionControl compact>` as a child. `RTLTextPlugin={false}` on every `<Map>`.
-- **Viewport URL**: `?map=zoom/lat/lng` via the shared `parseMapParam` / `serializeMapParam`. Write on `onMoveEnd` with `replace`. Never wrap the serialized value in `encodeURIComponent`.
+- **Viewport URL**: `?map=zoom/lat/lng` via the shared `parseMapParam` / `serializeMapParam`. Write on `onMoveEnd` with `history: 'replace'`. Never wrap the serialized value in `encodeURIComponent`.
 - **View state**: Uncontrolled `initialViewState` seeded from the URL. Mirror the view state in React only when the app moves the camera itself.
 
 ## Which file to read
