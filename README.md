@@ -91,6 +91,8 @@ After install, run `bun run setup` inside `playwright-skill` if you use browser 
 bunx skills update -g -y
 ```
 
+After a skill is renamed or removed upstream, `bunx skills update -g -y` does not remove the old copy. Run `bunx skills update -g` once without `-y`, or `bunx skills remove <old-name> -g -y`, then add the new name. Current renames: `finish-work` → `clean-commits`, `model-policy` → `model-policy-setup`.
+
 ### Remove
 
 The CLI command is `remove` (alias `rm`); `-g` removes from global scope:
