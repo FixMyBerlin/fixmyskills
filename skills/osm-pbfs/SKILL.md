@@ -37,8 +37,11 @@ In a project, also run `grep -s OSM_PBFS_DIR .env.example .env`. If
 PBF_DIR="${OSM_PBFS_DIR:-$HOME/Development/_osm-pbfs}" # repeat in every Bash call; shell state does not persist
 ln -s "$PBF_DIR/berlin-latest.osm.pbf" ./berlin-latest.osm.pbf # absolute target, works from worktrees
 curl -L -o "$PBF_DIR/brandenburg-latest.osm.pbf" \
-  "https://download.geofabrik.de/europe/germany/brandenburg-latest.osm.pbf"
+  "https://download.geofabrik.de/europe/germany/brandenburg/brandenburg-latest.osm.pbf"
 ```
+
+German states live under `europe/germany/<state>/<state>-latest.osm.pbf`; the old flat URLs only
+redirect.
 
 ## Data age and minute updates
 
