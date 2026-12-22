@@ -1,12 +1,8 @@
 ---
 name: model-policy-setup
 description: >-
-  Set up the FMC model and effort policy for Claude Code in ~/.claude: the
-  session (normally Opus 5.5 medium) picks each subagent's model and effort
-  from the cost-vs-coding-score Pareto line, Haiku high to Fable medium, with
-  Fable for second opinions, hard tasks and reviews. Use when
-  setting up Claude Code on a new machine, or to update the policy after this
-  skill changed.
+  Install the FMC model and effort policy for subagents into ~/.claude. Run once per machine and
+  after the policy changed.
 user-invocable: true
 disable-model-invocation: true
 ---

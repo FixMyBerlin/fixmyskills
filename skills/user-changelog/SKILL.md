@@ -1,11 +1,7 @@
 ---
 name: user-changelog
-description: >-
-  Weekly end-user release notes from Git commits — German prose in
-  docs/user-changelog.md, not a technical changelog. Reads commit subjects
-  and bodies; diffs only when needed. SHA boundaries in section headings avoid
-  duplicate work. Use for user changelog, weekly user summary, end-user
-  release notes, or Nutzer-Zusammenfassung.
+description: Write the weekly German end-user changelog in docs/user-changelog.md from Git commits.
+user-invocable: true
 disable-model-invocation: true
 ---
 

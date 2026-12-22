@@ -1,13 +1,10 @@
 ---
 name: tanstack-router-conventions
 description: >-
-  TanStack Router conventions for FixMyBerlin/FMC (SPA or Start): validateSearch
-  with Zod, parseSearch/stringifySearch for clean share URLs, map=zoom/lat/lng
-  search param, loader + React Query patterns, typed Link/params, and TanStack
-  devtools. Use when scaffolding a Vite + TanStack Router SPA, wiring router.tsx
-  search serialization, route search params (including map viewport URLs),
-  loaders, Query integration, or client mutations (useMutation vs Form
-  onSubmit) — without TanStack Start server/SSR topics.
+  TanStack Router conventions for FMC: validateSearch with Zod, clean search URLs, map=zoom/lat/lng,
+  loaders with React Query, typed links, mutations. Use for routes, search params or loaders in a
+  Router SPA or Start app.
+user-invocable: true
 ---
 
 # TanStack Router conventions

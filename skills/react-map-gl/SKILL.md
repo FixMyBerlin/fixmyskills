@@ -1,12 +1,10 @@
 ---
 name: react-map-gl
 description: >-
-  react-map-gl/maplibre patterns for FMC geo apps: declarative Source/Layer (never addSource/addLayer),
-  MapProvider + useMap(), interactiveLayerIds, flat Source/Layer, map-loaded guard, window.__mainMap debug
-  exposure, Map event handlers (not useEffect), URL map state, initialViewState, cursor, feature state,
-  missing images. Use when building or reviewing Map components, layers, click/hover handlers,
-  setFeatureState, map URL sync, or agent/test map inspection in TanStack Start / Vite apps.
-  Reference implementation: tilda-geo/app.
+  react-map-gl/maplibre patterns for FMC maps: declarative Source/Layer, useMap,
+  interactiveLayerIds, event handlers, feature state, URL map state. Use when building or reviewing
+  Map components, layers or click and hover handling.
+user-invocable: true
 ---
 
 # react-map-gl (MapLibre)

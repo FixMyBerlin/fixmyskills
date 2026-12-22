@@ -1,9 +1,10 @@
 ---
 name: zustand-state-management
-description: |
-  FMC conventions for Zustand v5 in React: file naming, custom-hook-only exports, atomic selectors, actions namespace, small focused stores. Use when adding or reviewing client global state, or debugging unnecessary re-renders and SSR/persist hydration issues.
-
-  Not for server/async data (TanStack Query) or URL state (router search params, or nuqs in Vite apps without TanStack Router). For API details, middleware, slices, and migration, use the official llms.txt index below.
+description: >-
+  FMC conventions for Zustand v5: store files, custom-hook exports, atomic selectors, actions
+  namespace. Use when adding or reviewing client global state or debugging re-renders and persist
+  hydration. Not for server or URL state.
+user-invocable: true
 ---
 
 **LLM reference:** Fetch [llms.txt](https://zustand.docs.pmnd.rs/llms.txt) for the documentation index and latest API. Full docs: [llms-full.txt](https://zustand.docs.pmnd.rs/llms-full.txt). Human-readable docs: [zustand.docs.pmnd.rs](https://zustand.docs.pmnd.rs/).

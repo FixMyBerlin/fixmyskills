@@ -1,11 +1,9 @@
 ---
 name: review-dependabot
 description: >-
-  Review and merge open Dependabot PRs in the current workspace repo:
-  changelog triage, risk classification, CI verification, and rebase merge.
-  Use for "/review dependabot" or similar — always scoped to the repo you have
-  open. Scheduled Bun/GitHub Actions/Docker bumps, grouped patches, security
-  updates, semver-major upgrades.
+  Review and merge the open Dependabot PRs of the current repo: changelog triage, risk tiers, CI,
+  rebase merge. Use for "review dependabot" or Dependabot PRs in this repo.
+user-invocable: true
 ---
 
 # Review Dependabot PRs

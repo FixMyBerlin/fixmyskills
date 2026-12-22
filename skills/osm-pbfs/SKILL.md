@@ -1,12 +1,10 @@
 ---
 name: osm-pbfs
 description: >-
-  Find the machine-local shared OSM PBF cache and symlink extracts into a
-  project instead of copying or re-downloading. Use when a task needs
-  .osm.pbf files: Geofabrik extracts (berlin-latest, germany-latest), osmium,
-  osm2pgsql, tilemaker, or OSM import fixtures; or when a task needs current
-  OSM data: check an extract's age, update it to the latest minute (minute
+  Find the shared OSM PBF cache and symlink extracts into a project. Use when a task needs .osm.pbf
+  files (Geofabrik extracts, osmium, osm2pgsql, tilemaker) or current OSM data (extract age, minute
   diffs, pyosmium-up-to-date).
+user-invocable: true
 ---
 
 # Shared OSM PBF extracts

@@ -1,11 +1,10 @@
 ---
 name: new-project-setup
 description: >-
-  Orchestrate greenfield FixMyBerlin/FMC repo bootstrap: git init, AGPL license,
-  dev tooling, two clean-commits commits. Use when scaffolding a new project or
-  onboarding a new repo. Delegates to clean-commits and tech-stack — do not
-  duplicate their steps.
+  Bootstrap a new FMC repo: git, AGPL license, Bun tooling, two clean commits.
+user-invocable: true
 disable-model-invocation: true
+argument-hint: '[project name]'
 ---
 
 # New FMC project setup

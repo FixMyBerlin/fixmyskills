@@ -1,13 +1,12 @@
 ---
 name: clean-commits
 description: >-
-  FMC clean-commits workflow: run bun run check, fix failures, commit with a
-  user-facing English message by default, and only show a draft when the user
-  clearly did not want a commit. Use for finish work, run checks, wrap up, land
-  changes, or create commits.
+  Run bun run check, fix failures, then commit with user-facing English messages. Use for "finish
+  work", "clean commits", "saubere commits", "committe" or "commits aufräumen".
+user-invocable: true
 ---
 
-# Clean commits
+# Finish work
 
 Run in the project root, or in each changed monorepo package (`app/`, `processing/`, etc.).
 

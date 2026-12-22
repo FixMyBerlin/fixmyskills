@@ -1,14 +1,9 @@
 ---
 name: touch-ipad-review
 description: >-
-  Reviews React web apps for iPad and touchscreen usability with Tailwind CSS
-  fixes. Audits touch targets, hover failures, touch-over list highlighting
-  (Headless UI data-focus, Radix data-highlighted, inline rows), Safari/iPadOS
-  quirks, layout fluidity, and FMC cursor conventions, and says how to make a
-  React + Tailwind app shell feel like a native iOS app: press feedback, keyboard,
-  bottom sheets, springs, navigation. Use when the user asks to review an app for
-  touch, iPad, tablet, or touchscreen-optimized usage, or to build or improve a
-  mobile version that should feel like an app.
+  Review React + Tailwind apps for iPad and touch: touch targets, hover failures, Safari quirks,
+  app-like feel. Use for touch, iPad, tablet or mobile-app reviews.
+user-invocable: true
 ---
 
 # Touch & iPad review

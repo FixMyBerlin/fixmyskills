@@ -1,12 +1,10 @@
 ---
 name: tanstack-better-upload
 description: >-
-  Direct-to-S3 uploads in TanStack Start with @better-upload/server and
-  @better-upload/client (presigned PUT, API route POST handlers,
-  useUploadFiles/useUploadFile, S3 object helpers). Optional react-dropzone
-  add-on only for multi-file drag-and-drop UX. Use for upload API routes,
-  presigned S3, upload progress, post-upload DB persistence, or the dropzone
-  component stack.
+  Direct-to-S3 uploads in TanStack Start with Better Upload: presigned PUT, upload API routes,
+  useUploadFiles, progress, DB persistence, react-dropzone for multi-file UX. Use for any upload
+  feature.
+user-invocable: true
 ---
 
 # Better Upload (TanStack Start)

@@ -1,6 +1,9 @@
 ---
 name: nuqs
-description: nuqs (type-safe URL query state) for Vite React apps WITHOUT TanStack Router. Use when writing or reviewing useQueryState, useQueryStates, parseAsInteger/parseAsString/parseAsJson and other parseAs* parsers, NuqsAdapter setup, or NuqsTestingAdapter tests. Not for TanStack Router or Start apps — use route validateSearch there.
+description: >-
+  nuqs URL query state for Vite React apps without TanStack Router: useQueryState, parseAs* parsers,
+  NuqsAdapter, tests. With TanStack Router use validateSearch instead.
+user-invocable: true
 ---
 
 **LLM reference:** Fetch [llms.txt](https://nuqs.dev/llms.txt) for the documentation index and latest API. Full docs in one file: [llms-full.txt](https://nuqs.dev/llms-full.txt). Human-readable docs: [nuqs.dev/docs](https://nuqs.dev/docs).

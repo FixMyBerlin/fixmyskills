@@ -1,10 +1,8 @@
 ---
 name: prisma
 description: >-
-  FMC Prisma schema conventions: singular PascalCase models, camelCase fields,
-  plural camelCase list relations, singular to-one relations, relation renames,
-  Prisma Client regeneration, and migrations. Use when editing or reviewing
-  schema.prisma in tilda-geo, trassenscout, or sibling FMC apps.
+  FMC Prisma schema conventions: model, field and relation naming, renames, client regeneration,
+  migrations. Use when editing or reviewing schema.prisma.
 user-invocable: true
 ---
 

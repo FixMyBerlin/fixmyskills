@@ -1,19 +1,9 @@
 ---
 name: unslop-code
-description: >-
-  Orchestrated cleanup of LLM leftovers in an FMC app: TypeScript inference
-  (no extra return types or `as`), Zod 4 at runtime boundaries with GeoJSON
-  types and helpers, delete pass-through re-exports, drop unneeded
-  legacy/migration shims, squash undeployed WIP migrations,
-  skill-aligned code-review passes (react-dev,
-  react-map-gl, tanstack-router-conventions, tech-stack, zustand), component
-  location, decision lift, semantic HTML, leftover process artifacts on a
-  merge-ready PR, then a text pass on comments and docs in the branch.
-  Use when the user asks to cleanup LLM changes, post-agent cleanup, unslop
-  code, or to tidy a branch after agent/refactor work. Formerly
-  cleanup-llm-changes.
+description: Clean up LLM leftovers on a branch in phases with Haiku workers, one commit per phase.
 user-invocable: true
 disable-model-invocation: true
+argument-hint: '[base branch, default develop]'
 ---
 
 # Unslop code

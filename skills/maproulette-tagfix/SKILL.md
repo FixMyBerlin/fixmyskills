@@ -1,12 +1,10 @@
 ---
 name: maproulette-tagfix
 description: >-
-  Write MapRoulette Tag Fix (cooperative) challenges: line-by-line GeoJSON with
-  cooperativeWork, stable OSM type/id external IDs, task_markdown + Mustache
-  instructions, and rebuild/update triggers. Use when creating or updating
-  MapRoulette tag-fix challenges, cooperativeWork GeoJSON, task_markdown,
-  remoteGeoJson, or challenge rebuilds.
+  Write or update a MapRoulette Tag Fix challenge: cooperativeWork GeoJSON, task_markdown, rebuilds.
+user-invocable: true
 disable-model-invocation: true
+argument-hint: '[challenge name]'
 ---
 
 # MapRoulette Tag Fix challenges

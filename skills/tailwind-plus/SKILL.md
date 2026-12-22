@@ -1,11 +1,10 @@
 ---
 name: tailwind-plus
 description: >-
-  Find the machine-local Tailwind Plus workspace (Catalyst UI kit and the
-  Tailwind Plus component catalog, migrated to React 19) and copy markup from
-  it instead of inventing it. Use when building UI with Tailwind: forms,
-  dropdowns, dialogs, tables, action panels, stacked layouts, navbars, page
-  sections, or when asked for Catalyst or Tailwind UI / Tailwind Plus.
+  Copy UI markup from the local Tailwind Plus and Catalyst workspace instead of inventing it. Use
+  when building Tailwind UI (forms, dropdowns, dialogs, tables, navbars, page sections) or when
+  asked for Catalyst or Tailwind Plus.
+user-invocable: true
 ---
 
 # Tailwind Plus workspace

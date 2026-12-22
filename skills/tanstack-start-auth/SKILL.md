@@ -1,10 +1,9 @@
 ---
 name: tanstack-start-auth
 description: >-
-  Better Auth on TanStack Start: betterAuth() config, plugins, adapters, sessions,
-  and FMC route protection (layout beforeLoad for route UX, endpointAuth/guards
-  for data boundaries, headers, tanstackStartCookies plugin, OAuth sign-in).
-  Use for auth.server.ts, Better Auth, sign-in flows, session helpers, or secured routes/APIs.
+  Better Auth on TanStack Start: config, plugins, sessions, cookies, OAuth sign-in, FMC route and
+  API protection. Use for auth.server.ts, sign-in flows or secured routes.
+user-invocable: true
 ---
 
 # TanStack Start + Better Auth

@@ -1,6 +1,9 @@
 ---
 name: playwright-skill
-description: E2E testing and browser automation for TanStack Start apps (FMC/TILDA). Use @playwright/test for committed suites/CI; Claude Code's built-in browser for agent exploration; this skill for smoke tests, stubbed auth, map hooks, and quick ad-hoc scripts.
+description: >-
+  E2E tests and ad-hoc browser scripts for FMC TanStack Start apps: smoke tests, stubbed auth, map
+  hooks. Use for @playwright/test suites, e2e in CI or quick automation scripts.
+user-invocable: true
 ---
 
 **Read the project’s `tests/README.md` first** — env vars, Docker, and scripts live there.

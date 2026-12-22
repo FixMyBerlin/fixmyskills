@@ -1,12 +1,10 @@
 ---
 name: tanstack-start-conventions
 description: >-
-  TanStack Start conventions for FixMyBerlin/FMC: app folder layout, thin routes,
-  client/server file suffixes, createServerFn, selective SSR, experimental RSC,
-  and API route param/search validation. Requires tanstack-router-conventions for
-  validateSearch, search serialization, and loader + Query patterns. Use when
-  scaffolding or refactoring Start apps, server functions, SSR, renderServerComponent,
-  or API routes under routes/api/.
+  TanStack Start conventions for FMC: app layout, thin routes, client/server files, createServerFn,
+  selective SSR, RSC, API route validation. Use when building or refactoring Start apps or server
+  functions. Needs tanstack-router-conventions.
+user-invocable: true
 ---
 
 # TanStack Start conventions

@@ -1,10 +1,10 @@
 ---
 name: keystatic-astro
 description: >-
-  Keystatic + Astro Content Layer: config locations, dual-file CMS schemas, content
-  collection structure, glob loaders, MDX blocks, and remote/fetched collections. Use
-  when scaffolding or changing Keystatic collections, Astro content.config.ts,
-  keystatic.config, MDX blocks, or build-time API-backed content.
+  Keystatic + Astro Content Layer: CMS schemas, content collections, glob loaders, MDX blocks,
+  fetched collections. Use when changing keystatic.config, content.config.ts or Keystatic
+  collections.
+user-invocable: true
 ---
 
 # Keystatic + Astro

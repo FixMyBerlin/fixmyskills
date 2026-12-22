@@ -1,11 +1,9 @@
 ---
 name: rust-wasm-geo
 description: >-
-  Rust/WASM geo for FixMyBerlin FMC geo-heavy React apps: when to leave Turf for
-  WASM, crate selection (geo, rstar, fast_paths, osm-reader, i_overlay, …),
-  wasm-bindgen boundaries, and Vite integration for SPAs and TanStack Start.
-  Use when adding WASM geo crates, profiling slow Turf, OSM/routing/isochrones,
-  spatial indexes, or wiring wasm-pack into Vite.
+  Rust/WASM geo in FMC React apps: when to leave Turf, crate choice, wasm-bindgen, Vite integration.
+  Use for slow Turf, routing, isochrones, spatial indexes or wasm-pack.
+user-invocable: true
 ---
 
 # Rust / WASM geo

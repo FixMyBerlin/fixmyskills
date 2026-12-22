@@ -1,13 +1,10 @@
 ---
 name: tech-stack
 description: >-
-  Default FMC tech stack for geo-heavy React SPAs: Bun/Vite, React 19, TanStack,
-  maps, styling, TypeScript editor/CLI alignment, tsconfig templates,
-  browserslist client targets, Claude Code MCP (Postgres), and
-  when to pick sibling skills. Use when scaffolding a new app, evaluating
-  libraries, setting up Bun install/global store or Knip, changing supported
-  browsers or compat lint, setting up Claude Code MCP, or making stack/architecture
-  decisions on existing apps.
+  Default FMC stack for geo-heavy React apps: Bun, Vite, React 19, TanStack, maps, tsconfig,
+  browserslist, Knip, Claude Code MCP. Use when scaffolding an app, choosing libraries or making
+  stack decisions.
+user-invocable: true
 ---
 
 # FMC tech stack

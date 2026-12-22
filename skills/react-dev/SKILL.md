@@ -1,12 +1,10 @@
 ---
 name: react-dev
 description: >-
-  React 19 + TypeScript for FMC TanStack Start apps: typed components, events,
-  generics, ref-as-prop, Compiler-first memoization, and useEffect discipline
-  (naming, when not to use Effect, alternatives). Use when typing React
-  components/hooks/events, or writing/reviewing useEffect, useEffectEvent,
-  derived state, data-fetch effects, or oxlint React Compiler / Rules of React effect rules.
-  Not for routing/server boundaries (see tanstack-start-* skills).
+  React 19 + TypeScript in FMC apps: typed components, hooks and events, React Compiler memoization,
+  useEffect discipline. Use when typing components or writing or reviewing useEffect and derived
+  state. Not for routing or server code.
+user-invocable: true
 ---
 
 **LLM reference:** [react.dev/llms.txt](https://react.dev/llms.txt) · [tanstack.com/llms.txt](https://tanstack.com/llms.txt) · Key effect page: [You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect)

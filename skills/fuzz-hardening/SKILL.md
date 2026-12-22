@@ -1,13 +1,10 @@
 ---
 name: fuzz-hardening
 description: >-
-  Harden an FMC Bun + TypeScript app (TanStack Start, React, Zod, Prisma,
-  Postgres/PostGIS, GitHub Actions) with fuzz / property-based tests: find the
-  code that takes untrusted input, write fast-check harnesses in Vitest, fix
-  what breaks, keep failures as regression tests, wire into CI. Use for "fuzz
-  this project", "harden", "property tests", "find edge-case crashes", or
-  testing server functions, API routes, search params, GeoJSON or upload
-  parsing against malformed input.
+  Harden an FMC Bun + TypeScript app with fast-check fuzz tests in Vitest: find untrusted input,
+  write harnesses, fix crashes, keep regressions, wire into CI. Use for "fuzz", "harden", "property
+  tests" or edge-case crashes.
+user-invocable: true
 ---
 
 # Fuzz hardening
