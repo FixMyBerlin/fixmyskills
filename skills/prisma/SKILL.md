@@ -35,17 +35,14 @@ After a schema change, run `bun prisma generate` or the app's script.
 
 Renaming a relation field needs no migration; it only changes `schema.prisma`. Regenerate the client, then grep the old name in `include`, `select`, `_count` and nested writes, fix the TypeScript, and run checks.
 
-Squash undeployed migrations (several from one branch that never shipped) into one. tilda-geo and trassenscout share these scripts:
+Squash undeployed migrations (several from one branch that never shipped) into one. tilda-geo and trassenscout share these script names:
 
-```bash
-bun run migrate-compare                       # migrations this branch adds vs origin/main
-# Stop and ask unless the user confirms none ran on staging or production. Never squash applied migrations.
-# Delete those migration folders, then reset the local DB, else Prisma reports drift:
-bunx prisma migrate reset                     # or the repo's db-pull/restore script
-bun run migrate-create:1write --name <name>   # review the SQL
-bun run migrate-create:2format
-bun run migrate && bun run check
-```
+1. Run `bun run migrate-compare`. It lists the migrations this branch adds vs `origin/main`.
+2. Stop and ask unless the user confirms none of them ran on staging or production. Never squash applied migrations.
+3. Delete those migration folders.
+4. Reset the local DB with `bunx prisma migrate reset` (or the repo's db-pull/restore script). Otherwise Prisma reports drift.
+5. Run `bun run migrate-create:1write --name <name>`, review the SQL, then run `bun run migrate-create:2format`.
+6. Run `bun run migrate`, then `bun run check`.
 
 ## Related
 
