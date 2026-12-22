@@ -1,35 +1,29 @@
 # package.json script names
 
-Template: [examples/package-json-scripts.md.template](../examples/package-json-scripts.md.template).
-
-Copy to `.claude/rules/package-json-scripts.md` on scaffold; tune per app layout.
+On scaffold, copy [examples/package-json-scripts.md.template](../examples/package-json-scripts.md.template) to `.claude/rules/package-json-scripts.md` and tune it to the app layout.
 
 ## Policy
 
-| Rule                   | Detail                                                                                                                 |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **Standalone scripts** | kebab-case, no `:` — e.g. `type-check`, `lint-check`, `format-check`, `migrate-check`                                  |
-| **Colon groups**       | `:` for Bun group steps — `bun run --parallel <group>:*` or `bun run --sequential <group>:*`                           |
-| **Step naming**        | `<group>:<step>`; numeric prefix when order matters — `predev:2migration`                                              |
-| **Orchestrators**      | `check`, `check-ci`, `check-pre-push` list leaf scripts in `--parallel`; do not nest `check-ci:*` or wrap `check && …` |
-| **Lifecycle hooks**    | Avoid accidental `pre<script>` / `post<script>` names                                                                  |
+- **Standalone scripts:** kebab-case, no `:` (`type-check`, `lint-check`, `format-check`, `migrate-check`).
+- **Colon groups:** `:` only for steps of a group run by `bun run --parallel <group>:*` or `bun run --sequential <group>:*`.
+- **Step names:** `<group>:<step>`, with a numeric prefix when order matters (`predev:2migration`).
+- **Orchestrators:** `check`, `check-ci` and `check-pre-push` list leaf scripts in one `--parallel` call. Do not nest `check-ci:*` or wrap `check && …`.
+- **Lifecycle hooks:** avoid accidental `pre<script>` / `post<script>` names.
 
 Bun docs: [script filtering](https://bun.sh/docs/cli/run#filtering).
 
 ## Verify scripts (canonical)
 
-Who runs what — agents and docs only reference these names:
+Agents and docs reference only these names.
 
-| Script               | Who runs it                                           | Role                                                                                                  |
-| -------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| **`check`**          | skill `clean-commits` → `SKILL.md`                    | **Mutating** — `--parallel type-check lint format test-run [knip-warn]`                               |
-| **`check-ci`**       | CI (`bun run check-ci`)                               | **Read-only** — `--parallel type-check lint-check format-check test-run` (reuses leaf scripts)        |
-| **`check-pre-push`** | husky [pre-push](../examples/husky/pre-push.template) | **Mutating** — parallel leaves; swap in repo-specific steps (e.g. `type-check-deploy`, strict `knip`) |
-| **`check-full`**     | Optional (e.g. trassenscout)                          | `check-pre-push` then `e2e`                                                                           |
+- **`check`** (run by skill `clean-commits`): mutating. `--parallel type-check lint format test-run [knip-warn]`.
+- **`check-ci`** (run by CI): read-only. `--parallel type-check lint-check format-check test-run`, reusing the leaf scripts.
+- **`check-pre-push`** (run by the husky [pre-push](../examples/husky/pre-push.template) hook): mutating parallel leaves; swap in repo-specific steps (`type-check-deploy`, strict `knip`).
+- **`check-full`** (optional, e.g. trassenscout): `check-pre-push`, then `e2e`.
 
-Without Knip: drop `knip-warn` from `check` and `knip` from `check-pre-push` (often identical to `check`).
+Without Knip: drop `knip-warn` from `check` and `knip` from `check-pre-push` ; `check-pre-push` then often equals `check`.
 
-**Monorepos / repo tails:** extend `check-pre-push` leaves in `package.json` (topic-docs regen, `processing/` check, `migrate-check-test`) — not in husky prose. Do not compose `check-pre-push` from `check && …`; list the leaves directly so substitutions stay explicit.
+**Monorepos and repo-specific steps:** add them as `check-pre-push` leaves in `package.json` (topic-docs regen, `processing/` check, `migrate-check-test`), not in the husky hook. List the leaves directly instead of `check && …`, so substitutions stay visible.
 
 ### Scaffold (with Knip)
 
@@ -56,10 +50,3 @@ Oxlint/oxfmt leaves: [oxc-config.md](oxc-config.md). Knip config: [knip.md](knip
 ```
 
 Multi-path lint/format (tilda-geo style): write-mode uses `lint: "bun run --parallel lint:*"` and `format: "bun run --parallel format:*"`. CI read-only reuses flat `lint-check` / `format-check` leaves, or `lint-check: "bun run --parallel lint-check:*"` when CI must verify every path — not a `check-ci:*` namespace.
-
-## Scaffold setup
-
-```bash
-mkdir -p .claude/rules
-cp path/to/package-json-scripts.md.template .claude/rules/package-json-scripts.md
-```

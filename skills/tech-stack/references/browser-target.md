@@ -120,8 +120,6 @@ Dependabot does **not** edit the `browserslist` query array — only humans chan
 
 ## Reference implementation (tilda-geo)
 
-| File                                                                                                   | Purpose                             |
-| ------------------------------------------------------------------------------------------------------ | ----------------------------------- |
-| [`app/package.json`](https://github.com/FixMyBerlin/tilda-geo/blob/develop/app/package.json)           | Queries + direct `browserslist` dep |
-| [`app/vite.config.ts`](https://github.com/FixMyBerlin/tilda-geo/blob/develop/app/vite.config.ts)       | Client `build.target`               |
-| [`app/oxlint.config.mjs`](https://github.com/FixMyBerlin/tilda-geo/blob/develop/app/oxlint.config.mjs) | `compat/compat` override            |
+- [`app/package.json`](https://github.com/FixMyBerlin/tilda-geo/blob/develop/app/package.json): queries and the direct `browserslist` dep
+- [`app/vite.config.ts`](https://github.com/FixMyBerlin/tilda-geo/blob/develop/app/vite.config.ts): client `build.target`
+- [`app/oxlint.config.mjs`](https://github.com/FixMyBerlin/tilda-geo/blob/develop/app/oxlint.config.mjs): `compat/compat` override

@@ -13,13 +13,11 @@ Load for knip config, `knip` / `knip-warn` scripts, or husky pre-push scaffold.
 
 ## Customize the template
 
-Copy [knip.config.mjs.template](../examples/knip.config.mjs.template) → project-root `knip.config.mjs`. Tune before first green run — defaults target TanStack Start `app/` layout.
+Copy [knip.config.mjs.template](../examples/knip.config.mjs.template) to the project root as `knip.config.mjs` and tune it before the first green run. The defaults target a TanStack Start `app/` layout.
 
-| Key                  | What it does                                                                                 | How to tune                                                                                                                                                                       |
-| -------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`entry`**          | Roots Knip traces from — importers of deps/exports. Missing entry → false “unused file/dep”. | Keep app entrypoints: router, route files, tests, `scripts/`, seeds. Add config files Knip plugins miss (`vite.config.ts`, `playwright.config.ts`). Drop globs that do not exist. |
-| **`paths`**          | Import alias → filesystem mapping for **unlisted** resolution.                               | **Omit `paths`** when aliases live only in tsconfig. Add entries only for Vite/webpack aliases **not** in tsconfig.                                                               |
-| **`ignoreBinaries`** | CLI names used in scripts but not npm deps — suppresses false “unlisted binary”.             | Keep dev tools you shell out to (`gh`, `rg`, `code`). Add project CLIs; remove names you never invoke.                                                                            |
-| **`ignore`**         | Skip analysis for matched paths entirely.                                                    | `.agents/**` for agent scratch. Add generated output dirs if needed — prefer `ignoreFiles` for “unused file” only.                                                                |
+- **`entry`:** the roots Knip traces from. A missing entry causes false "unused file/dep" reports. Keep the app entrypoints: router, route files, tests, `scripts/`, seeds. Add config files that Knip plugins miss (`vite.config.ts`, `playwright.config.ts`). Drop globs that match nothing.
+- **`paths`:** alias mapping for unlisted-import resolution. Omit it when the aliases live only in tsconfig; add only Vite or webpack aliases that tsconfig lacks.
+- **`ignoreBinaries`:** CLIs used in scripts that are no npm deps; suppresses false "unlisted binary". Keep the tools you shell out to (`gh`, `rg`, `code`), add project CLIs, remove names you never call.
+- **`ignore`:** skips matched paths entirely. `.agents/**` covers agent scratch. Add generated output dirs if needed; prefer `ignoreFiles` when only "unused file" is wrong.
 
 [Knip config reference](https://knip.dev/reference/configuration).

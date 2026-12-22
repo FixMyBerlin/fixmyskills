@@ -1,10 +1,6 @@
 # Dependabot defaults
 
-Template: [examples/dependabot.yml.template](../examples/dependabot.yml.template).
-
-Derived from [tilda-geo](https://github.com/FixMyBerlin/tilda-geo/blob/develop/.github/dependabot.yml). Copy to `.github/dependabot.yml` on scaffold; set **schedule** first (table below); tune groups and directories for your repo.
-
-**One template for every project type** — same file/URL. Do not fork a second Dependabot template.
+On scaffold, copy [examples/dependabot.yml.template](../examples/dependabot.yml.template) (derived from [tilda-geo](https://github.com/FixMyBerlin/tilda-geo/blob/develop/.github/dependabot.yml)) to `.github/dependabot.yml`. Set the schedule first, then tune groups and directories. Every project type uses this one template; do not fork a second one.
 
 ## Schedule
 
@@ -47,18 +43,7 @@ Docker stays `interval: monthly` in the template.
 | `cooldown.default-days`    | `5`                          | Version updates wait before a PR opens; security updates are not delayed  |
 | Bun groups                 | dev / framework / misc patch | Bundles related bumps; security updates still get their own group         |
 
-Major version bumps are not grouped — they surface as individual PRs when no other PR is open. With schedule + cooldown, a new release may not get a PR until the next run after the cooldown period.
-
-## Scaffold setup
-
-```bash
-mkdir -p .github
-cp path/to/dependabot.yml.template .github/dependabot.yml
-```
-
-Then set the schedule per the table above.
-
-Knip / husky / verify scripts: [package-json-scripts.md](package-json-scripts.md) · [knip.md](knip.md).
+Majors are not grouped; each opens as its own PR when no other PR is open. With schedule and cooldown, a new release may get its PR only at the first run after the cooldown.
 
 ## Commonly tuned per project
 

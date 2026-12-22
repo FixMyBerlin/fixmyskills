@@ -76,15 +76,10 @@ Verify: `realpath node_modules/<pkg>` should be under the **project** `node_modu
 
 ## Pointers
 
-- **Question:** Did global store work?  
-  **See:** [bun-install-verify.md](bun-install-verify.md)
-- **Question:** `EACCES` / `permission denied` on `node_modules/…` in Docker as non-root  
-  **See:** Decisions — Docker images (above)
-- **Question:** Netlify SSR / function `Cannot find package '…'` under `/var/task`  
-  **See:** [Netlify SSR and function packaging](#netlify-ssr-and-function-packaging)
-- **Question:** `ERR_LOAD_URL` / `cache/links`  
-  **See:** [vitejs/vite#22662](https://github.com/vitejs/vite/issues/22662) · [server.fs.allow](https://vite.dev/config/server-options.html#server-fs-allow) (above)
-- **Question:** compat / `caniuse-lite`  
-  **See:** [browser-target.md](browser-target.md)
+- Does the global store work? [bun-install-verify.md](bun-install-verify.md)
+- `EACCES` / `permission denied` on `node_modules/…` in Docker as non-root: Decisions → Docker images (above)
+- Netlify SSR or function `Cannot find package '…'` under `/var/task`: [Netlify SSR and function packaging](#netlify-ssr-and-function-packaging)
+- `ERR_LOAD_URL` / `cache/links`: [vitejs/vite#22662](https://github.com/vitejs/vite/issues/22662), [server.fs.allow](https://vite.dev/config/server-options.html#server-fs-allow) (above)
+- compat / `caniuse-lite`: [browser-target.md](browser-target.md)
 
 Bun docs: [global store](https://bun.com/docs/pm/global-store) · [minimumReleaseAge](https://bun.com/docs/runtime/bunfig#install-minimumreleaseage)
