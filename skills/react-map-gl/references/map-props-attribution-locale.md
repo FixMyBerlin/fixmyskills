@@ -53,11 +53,11 @@ export const Attribution = () => {
 
 ## locale
 
-`<Map locale={{ 'NavigationControl.ZoomIn': 'Hineinzoomen', … }}>` patches control UI strings only (`Record<string, string>`, MapLibre namespaced keys, [example](https://maplibre.org/maplibre-gl-js/docs/examples/locale-switching/)). It does not change tile label language (tiles/style `text-field`). Not used in tilda today; add when product needs German control tooltips.
+`<Map locale={{ 'NavigationControl.ZoomIn': 'Hineinzoomen', … }}>` patches control UI strings only (`Record<string, string>`, MapLibre namespaced keys, [example](https://maplibre.org/maplibre-gl-js/docs/examples/locale-switching/)). It does not change the language of tile labels (style `text-field`). Add it when the product needs German control tooltips.
 
 ## RTLTextPlugin
 
-FMC default: `<Map RTLTextPlugin={false} … />` on every Map. Never omit it: the default loads a third-party script from the Mapbox CDN at runtime (privacy/CSP risk), and FMC apps use Latin/German labels only. If RTL labels are needed, self-host the file (`RTLTextPlugin={{ pluginUrl: '/mapbox-gl-rtl-text.min.js', lazy: true }}`) and audit CSP and consent.
+Set `<Map RTLTextPlugin={false} … />` on every Map. Without it, the default loads a third-party script from the Mapbox CDN at runtime (privacy/CSP risk), and FMC apps use Latin/German labels only. If RTL labels are needed, self-host the file (`RTLTextPlugin={{ pluginUrl: '/mapbox-gl-rtl-text.min.js', lazy: true }}`) and audit CSP and consent.
 
 ## Recommended FMC defaults
 

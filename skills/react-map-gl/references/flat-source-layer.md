@@ -1,16 +1,12 @@
 # Flat Source + Layer components
 
-Use sibling `<Source>` and `<Layer>` under `<Map>`, not `<Layer>` nested inside `<Source>`. Nesting works, but flat matches MapLibre (separate registries) and refactors easier. Never `map.addSource` / `addLayer` — see [declarative-source-layer.md](declarative-source-layer.md).
-
-Per logical source: one `<Source id type tiles|data|url promoteId? />`, then one or more sibling `<Layer id source="…" />` whose `source` matches the Source `id`.
+Put `<Source>` and its `<Layer>`s side by side under `<Map>`. Do not nest `<Layer>` inside `<Source>`. Nesting works, but flat matches MapLibre's separate registries and is easier to refactor. Each `<Layer source="…">` names its Source `id`.
 
 ```tsx
 <Source id="roads" type="vector" tiles={[tileUrl]} promoteId="id" />
 <Layer id="roads-fill" type="fill" source="roads" source-layer="transportation"
   paint={{ 'fill-color': '#ccc' }} />
 ```
-
-`id`, `type`, `source` are required; `source-layer` only for vector sources; `layout`, `paint`, `filter`, `minzoom`/`maxzoom`, `beforeId` optional.
 
 ## Layer `id` and `interactiveLayerIds`
 

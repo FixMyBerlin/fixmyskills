@@ -8,12 +8,10 @@ Pass the `MapGeoJSONFeature` from `event.features` when you have it (carries `so
 
 ## Where to call it
 
-| Trigger                            | Where                                                 | Example                                                                           |
-| ---------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Hover                              | `onMouseMove` / `onMouseLeave`, diff previous/current | Tilda `RegionMap.updateHover`                                                     |
-| Click selection (same turn)        | `onClick`: clear previous, set new                    | Trassenscout `BaseMap`, `SwitchableMap`                                           |
-| Selection from store / URL / mount | `useEffect` after `mapLoaded`: diff or reset+set      | Tilda `UpdateFeatureState`; Trassenscout `SubsubsectionMap`, `AcquisitionAreaMap` |
-| External data merge (QA)           | `useEffect` + `map.on('data')` for source reload      | Tilda `useQaMapState`                                                             |
+- Hover: `onMouseMove` / `onMouseLeave`, diff previous/current. Example: Tilda `RegionMap.updateHover`.
+- Click selection (same turn): `onClick`: clear previous, set new. Example: Trassenscout `BaseMap`, `SwitchableMap`.
+- Selection from store / URL / mount: `useEffect` after `mapLoaded`: diff or reset+set. Example: Tilda `UpdateFeatureState`; Trassenscout `SubsubsectionMap`, `AcquisitionAreaMap`.
+- External data merge (QA): `useEffect` + `map.on('data')` for source reload. Example: Tilda `useQaMapState`.
 
 The map is an external system, so pushing React/URL selection into `setFeatureState` in an effect is legitimate sync (see skill `react-dev`). Gesture-driven updates stay in Map handlers ([map-event-handlers.md](map-event-handlers.md)).
 

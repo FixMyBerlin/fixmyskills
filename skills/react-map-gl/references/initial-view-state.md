@@ -2,12 +2,10 @@
 
 FMC standard: uncontrolled map + URL as source of truth (`initialViewState` seeded from the URL param, `onMoveEnd` writes back; code in [map-url-state.md](map-url-state.md)). Not mirrored React viewState.
 
-| Pattern                                               | Use                                        | Tilda                                                             |
-| ----------------------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------- |
-| `initialViewState` from URL, handler writes URL       | Shareable viewport                         | `RegionMap` (`onMoveEnd`), `NotesNewMap` (`onMove` + `onMoveEnd`) |
-| `initialViewState` with `bounds` + `fitBoundsOptions` | Open framed on a feature, first frame only | `NotesNewMap`                                                     |
-| Controlled `longitude`/`latitude`/`zoom`              | Rare, camera mirrors React every frame     | not used                                                          |
-| `hash` prop                                           | Never; conflicts with `?map=`              | comment in `RegionMap`                                            |
+- `initialViewState` from URL, handler writes URL: Shareable viewport. Tilda: `RegionMap` (`onMoveEnd`), `NotesNewMap` (`onMove` + `onMoveEnd`).
+- `initialViewState` with `bounds` + `fitBoundsOptions`: Open framed on a feature, first frame only. Tilda: `NotesNewMap`.
+- Controlled `longitude`/`latitude`/`zoom`: Rare, camera mirrors React every frame. Tilda: not used.
+- `hash` prop: Never; conflicts with `?map=`. Tilda: comment in `RegionMap`.
 
 - Do not also pass `longitude`/`latitude`/`zoom` with `initialViewState`; that forces controlled mode.
 - Pass `{ history: 'replace' }` / `replace: true` on every write. `onMoveEnd` alone is enough for the main map; wire `onMove` and `onMoveEnd` to the same handler when UI must track the viewport during the gesture (`NotesNewMap` fixed marker).

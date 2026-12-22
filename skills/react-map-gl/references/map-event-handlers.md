@@ -2,28 +2,25 @@
 
 Map-driven behavior belongs on `<Map>` callback props, not `useEffect` + `map.on(…)` or polling `useMap()`. Upstream: [State management](https://visgl.github.io/react-map-gl/docs/get-started/state-management) · [Map callbacks](https://visgl.github.io/react-map-gl/docs/api-reference/maplibre/map#callbacks).
 
-## Rule (read each Do with its Don't)
+## Rules
 
-1. Do: camera, pointer, load, tile lifecycle on `<Map>` props. Don't: `useEffect` + `map.on('moveend' | 'click' | 'mousemove')`.
-2. Do: read `event.features` with `interactiveLayerIds`. Don't: `useEffect` + `queryRenderedFeatures` on every pointer move, or poll with `setInterval`.
-3. Do: `onMove` / `onMoveEnd` for viewport → URL ([initial-view-state.md](initial-view-state.md)). Don't: watch `map.getCenter()` in an effect.
-4. Do: `onLoad` once for map ready ([map-loaded-hook.md](map-loaded-hook.md)).
-5. Do: `useEffect` only to push external React state into the map after load, or for APIs without a Map prop (`styleimagemissing`). Don't: use it as the input path for user gestures.
+- Read features from `event.features` with `interactiveLayerIds`. Do not call `queryRenderedFeatures` on every pointer move or poll with `setInterval`.
+- Write the viewport to the URL from `onMove` / `onMoveEnd` ([initial-view-state.md](initial-view-state.md)), not from an effect that watches `map.getCenter()`.
+- Mark the map ready once in `onLoad` ([map-loaded-hook.md](map-loaded-hook.md)).
+- An effect never handles user gestures. It only pushes React state into the map after load, or subscribes to events without a Map prop (`styleimagemissing`).
 
 ## Use case → handler
 
-| Use case                            | Handler                                           | FMC examples / notes                                                                                                                                                                                                                                                                                             |
-| ----------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Map ready, one-time setup           | `onLoad`                                          | Tilda `RegionMap` `markMapLoaded()`, disable rotation; Trassenscout `SwitchableMap` Playwright hook. Not "tiles finished".                                                                                                                                                                                       |
-| Tile/style loading UI               | `onData` + `onIdle`                               | Tilda `RegionMap`; Trassenscout `onIdle={() => setMapLoading(false)}`                                                                                                                                                                                                                                            |
-| Viewport → URL / bounds             | `onMoveEnd` (+ `onMove` if UI tracks the gesture) | Tilda `RegionMap`, `NotesNewMap`. Not `onZoomEnd` alone.                                                                                                                                                                                                                                                         |
-| Feature click / pick                | `onClick`                                         | Needs `interactiveLayerIds`; use `event.features`                                                                                                                                                                                                                                                                |
-| Right-click                         | `onContextMenu`                                   | Trassenscout `AcquisitionAreaMap`; same `features`                                                                                                                                                                                                                                                               |
-| Hover cursor / highlight            | `onMouseMove` + `onMouseLeave`                    | [cursor-handling.md](cursor-handling.md); Tilda `RegionMap` hover feature-state; Trassenscout `useMapHighlight` called from the handler                                                                                                                                                                          |
-| Click selection + `setFeatureState` | `onClick` (same handler)                          | Trassenscout `BaseMap.handleClickInternal`; Tilda `RegionMap.handleClick` → store                                                                                                                                                                                                                                |
-| Camera move after click             | `onClick` → `event.target.fitBounds(…)`           | Trassenscout `SubsubsectionMap`                                                                                                                                                                                                                                                                                  |
-| Draggable pin                       | `<Marker onDrag / onDragEnd>`                     | Not Map `onDrag*`. Trassenscout `SwitchableMap`                                                                                                                                                                                                                                                                  |
-| Drawing tools                       | `{...draw.mapProps}` on `<Map>` + `<DrawLayers>`  | [`@osm-editor-kit/react-map-gl-draw`](https://github.com/osm-editor-kit/react-map-gl-draw/tree/main/packages/react-map-gl-draw): controlled `value` / `onChange`, no `useControl`. Spread `draw.mapProps` after your own handlers; merge `onMouseMove` and `cursor`. Tilda `useCalculatorDraw`, `useReviewDraw`. |
+- Map ready, one-time setup: `onLoad`. Tilda `RegionMap` `markMapLoaded()`, disable rotation; Trassenscout `SwitchableMap` Playwright hook. Not "tiles finished".
+- Tile/style loading UI: `onData` + `onIdle`. Tilda `RegionMap`; Trassenscout `onIdle={() => setMapLoading(false)}`
+- Viewport → URL / bounds: `onMoveEnd` (+ `onMove` if UI tracks the gesture). Tilda `RegionMap`, `NotesNewMap`. Not `onZoomEnd` alone.
+- Feature click / pick: `onClick`. Needs `interactiveLayerIds`; use `event.features`
+- Right-click: `onContextMenu`. Trassenscout `AcquisitionAreaMap`; same `features`
+- Hover cursor / highlight: `onMouseMove` + `onMouseLeave`. [cursor-handling.md](cursor-handling.md); Tilda `RegionMap` hover feature-state; Trassenscout `useMapHighlight` called from the handler
+- Click selection + `setFeatureState`: `onClick` (same handler). Trassenscout `BaseMap.handleClickInternal`; Tilda `RegionMap.handleClick` → store
+- Camera move after click: `onClick` → `event.target.fitBounds(…)`. Trassenscout `SubsubsectionMap`
+- Draggable pin: `<Marker onDrag / onDragEnd>`. Not Map `onDrag*`. Trassenscout `SwitchableMap`
+- Drawing tools: `{...draw.mapProps}` on `<Map>` + `<DrawLayers>`. [`@osm-editor-kit/react-map-gl-draw`](https://github.com/osm-editor-kit/react-map-gl-draw/tree/main/packages/react-map-gl-draw): controlled `value` / `onChange`, no `useControl`. Spread `draw.mapProps` after your own handlers; merge `onMouseMove` and `cursor`. Tilda `useCalculatorDraw`, `useReviewDraw`.
 
 Skip: `onRender` (fires every frame, not `onMove`); `onZoom` / `onZoomEnd` (redundant with `onMove*`); `onMouseEnter` / `onMouseOver`; controlled `onMove` + `longitude`/`latitude`/`zoom`.
 

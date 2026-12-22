@@ -2,12 +2,10 @@
 
 Symbol layers reference icons by id (`icon-image`). An id missing from the style sprite emits `styleimagemissing`. Pick a strategy:
 
-| Strategy                              | When                                      | FMC example                                                                     |
-| ------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------- |
-| Proactive `addImage` (`useMapImages`) | Fixed, known icon ids                     | vzk `NO_SIGN_ICON` placeholder                                                  |
-| Reactive `styleimagemissing`          | Dynamic / unbounded ids from feature data | vzk sign supports: `icon-image` = aggregation JSON, generate canvas, `addImage` |
-| Style / sprite fix                    | Id should be in the built sprite          | tilda atlas styles                                                              |
-| Dev warn only                         | Find missing ids in development           | tilda `RegionMap`                                                               |
+- Proactive `addImage` (`useMapImages`): Fixed, known icon ids. Example: vzk `NO_SIGN_ICON` placeholder.
+- Reactive `styleimagemissing`: Dynamic / unbounded ids from feature data. Example: vzk sign supports: `icon-image` = aggregation JSON, generate canvas, `addImage`.
+- Style / sprite fix: Id should be in the built sprite. Example: tilda atlas styles.
+- Dev warn only: Find missing ids in development. Example: tilda `RegionMap`.
 
 Guard with `mainMap` and preferably `useMapLoaded()`.
 
