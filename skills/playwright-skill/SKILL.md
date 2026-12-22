@@ -15,7 +15,7 @@ Related skills: `tanstack-router-conventions` (routes, search params), `tanstack
 ## Pick the tool
 
 - **Regression, CI, stubbed auth, map assertions**: project E2E with `@playwright/test` in `tests/*.spec.ts`.
-- **Quick UI check, hydration debugging**: Claude Code's built-in browser (screenshots, JS on `window.__mainMap`). In Cursor: skill `agent-browser`.
+- **Quick UI check, hydration debugging**: Claude Code's built-in browser (screenshots, JS on `window.__mainMap`). In Cursor: the `agent-browser` CLI (skill `tech-stack`).
 - **One-off script, external site**: the ad-hoc runner of this skill (below).
 - **Database tables**: Postgres MCP, skill `tech-stack` → `references/postgres-mcp.md`.
 
@@ -101,7 +101,7 @@ For clicks and drags on the map canvas, consider [MapGrab](https://mapgrab.githu
 
 ## Smoke specs
 
-For each route in `tests/fixtures/routes.ts`:
+For each route in `PUBLIC_SMOKE_ROUTES` (`tests/fixtures/routes.ts`):
 
 1. `page.goto(route)`.
 2. Assert the pathname did not change (no crash redirect).
@@ -120,7 +120,11 @@ Stubbed admin suites share database rows. Use `mode: 'serial'` and one nested `t
 
 ```bash
 cd ${CLAUDE_SKILL_DIR} && bun run setup   # once: installs playwright + chromium
+```
 
+Then, from the project directory:
+
+```bash
 # localhost: find running dev servers first
 bun -e "require('${CLAUDE_SKILL_DIR}/lib/helpers').detectDevServers().then(s => console.log(JSON.stringify(s)))"
 
