@@ -7,45 +7,41 @@ description: >-
 user-invocable: true
 ---
 
-**LLM reference:** Fetch [llms.txt](https://zustand.docs.pmnd.rs/llms.txt) for the documentation index and latest API. Full docs: [llms-full.txt](https://zustand.docs.pmnd.rs/llms-full.txt). Human-readable docs: [zustand.docs.pmnd.rs](https://zustand.docs.pmnd.rs/).
+**LLM reference:** [llms.txt](https://zustand.docs.pmnd.rs/llms.txt) for the latest API. Fetch it for middleware (`persist`, `devtools`, `immer`), slices, reset, testing, SSR hydration and the v4 → v5 migration.
 
-**Core mental model:** [Working with Zustand](https://tkdodo.eu/blog/working-with-zustand) (Dominik Dorfmeister) — export custom hooks only, atomic selectors, `actions` namespace, event-style actions, many small stores, combine with Query/URL via custom hooks.
+**Model:** [Working with Zustand](https://tkdodo.eu/blog/working-with-zustand) (TkDodo). The rules below follow it.
 
-**Version:** Zustand **v5**. Pin `zustand@^5` in the app; check [migrating to v5](https://zustand.docs.pmnd.rs/reference/migrations/migrating-to-v5) when upgrading.
-
----
+**Version:** Zustand v5 (`zustand@^5`).
 
 ## When to use Zustand
 
-| Use Zustand for                                                            | Use something else for                                                                                        |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Client UI state shared across components (panels, map tools, wizard steps) | Server data → **TanStack Query**                                                                              |
-| Ephemeral client prefs not in the URL                                      | Shareable/URL state → router search params (Vite app without Router: **nuqs**); never duplicate it in Zustand |
-| Small, synchronous client state                                            | Auth session → skill `tanstack-start-auth`                                                                    |
+Use Zustand for small, synchronous client state shared across components: panels, map tools, wizard steps, client prefs that are not in the URL.
 
-Most app state is server or URL state. Add a Zustand store only when you need client-global state that is not already covered.
+Use something else for:
 
----
+- Server data: TanStack Query.
+- Shareable state: router search params (Vite app without Router: skill `nuqs`). Never copy it into Zustand.
+- Auth session: skill `tanstack-start-auth`.
 
-## File and export naming
+Most app state is server or URL state. Add a store only for client-global state nothing else covers.
 
-**One store file = one concern.** Colocate with the feature (see `tanstack-start-conventions` for Start layout; SPA apps: feature folders under `components/` / `shared/`).
+## Files and names
 
-| Item                       | Convention                                                            | Example                                          |
-| -------------------------- | --------------------------------------------------------------------- | ------------------------------------------------ |
-| **File**                   | `{domain}-store.ts` (kebab-case, `-store` suffix)                     | `map-filters-store.ts`                           |
-| **Folder**                 | Next to the feature, e.g. `src/features/map/`                         | not a single global `stores/` dump unless shared |
-| **State type**             | `{Domain}Store` (PascalCase interface)                                | `MapFiltersStore`                                |
-| **Internal `create` hook** | `use{Domain}Store` — **never exported**                               | `useMapFiltersStore`                             |
-| **Exported hooks**         | `use{Slice}` for state primitives; `use{Domain}Actions` for `actions` | `useAppliedFilters`, `useMapFiltersActions`      |
+One store file per concern, next to the feature (e.g. `src/features/map/`). Use a shared `stores/` folder only for stores that are really shared.
 
-**Do not use:** `store.ts`, `state.ts`, `zustand.ts`, or `useMapFiltersStore.ts` (filename must not imply exporting the raw store). Do not put unrelated domains in one file.
+```
+map-filters-store.ts          # file: {domain}-store.ts
+interface MapFiltersStore     # state type: {Domain}Store
+const useMapFiltersStore      # create() hook: private, never exported
+export useAppliedFilters      # one hook per slice: use{Slice}
+export useMapFiltersActions   # actions hook: use{Domain}Actions
+```
 
-**Persist:** unique `name` per store, aligned with the file, e.g. `fmc-map-filters` for `map-filters-store.ts`. **TanStack Start SSR + `persist`:** follow skill `tanstack-start-conventions` and llms.txt → **SSR and Hydration** (hydration gate or official SSR-safe patterns).
+Never name the file `store.ts`, `state.ts`, `zustand.ts` or `useMapFiltersStore.ts`.
 
----
+With `persist`, give each store a unique `name` that matches the file: `fmc-map-filters` for `map-filters-store.ts`. For `persist` under TanStack Start SSR, follow skill `tanstack-start-conventions` and the llms.txt section "SSR and Hydration".
 
-## Canonical store shape
+## Store shape
 
 ```typescript
 import { create } from 'zustand'
@@ -58,10 +54,12 @@ interface MapFiltersStore {
   }
 }
 
+// create<T>()(…) with double parentheses, also without middleware
 const useMapFiltersStore = create<MapFiltersStore>()((set) => ({
   applied: [],
   actions: {
     addFilter: (filter) =>
+      // return the previous state when nothing changes: no re-render
       set((state) => (state.applied.includes(filter) ? state : { applied: [...state.applied, filter] })),
     clearFilters: () => set({ applied: [] }),
   },
@@ -69,35 +67,21 @@ const useMapFiltersStore = create<MapFiltersStore>()((set) => ({
 
 export const useAppliedFilters = () => useMapFiltersStore((state) => state.applied)
 
+// actions never change, so destructuring is safe: const { addFilter } = useMapFiltersActions()
 export const useMapFiltersActions = () => useMapFiltersStore((state) => state.actions)
 ```
 
-**TypeScript:** always `create<StoreType>()((set) => …)` (double parentheses), even without middleware.
-
----
-
 ## Rules
 
-1. **Only export custom hooks** (`use{Slice}` + `use{Domain}Actions`); keep `use{Domain}Store` private. Never call a store hook without a selector.
-2. **Atomic selectors** returning primitives or stable references; one exported hook per slice. Reach for `useShallow` (from `zustand/shallow`) only when two values are rarely needed together, and prefer atomic hooks when practical.
-3. **Separate `actions` from state.** The `actions` reference is stable, so `const { addFilter } = useMapFiltersActions()` is fine.
-4. **Model actions as events, not setters:** `addFilter`, `closePanel`, not `setApplied` called from components. Business logic stays in the store. For high-frequency inputs (resize, observers), return the previous `state` from `set` when nothing changed.
-5. **Many small stores** over one app-wide store. Combine at the edges with custom hooks (e.g. a hook reading `useCredentialsStore` + `useUsersStore`). Avoid the slices pattern unless there is a strong reason (heavy TypeScript; see llms.txt).
-6. **Combine with TanStack Query via custom hooks:** filters live in Zustand, the server list in Query (`queryKey: ['todos', filters]`).
-7. **No Zustand for server-fetched data.**
-
----
-
-## Delegate to llms.txt
-
-Do not duplicate full API docs in this skill. Fetch llms.txt for middleware (`persist`, `devtools`, `immer`; `persist` imports from `zustand/middleware`), patterns (slices, reset state, vanilla store, testing), integrations (SSR and Hydration, URL hash, Maps/Sets), and v4 → v5 migration.
-
----
+1. Export only custom hooks. Never call a store hook without a selector.
+2. Each selector returns one primitive or stable reference. Prefer one atomic hook per slice over `useShallow`.
+3. Keep `actions` in their own namespace, apart from state.
+4. Name actions as events (`addFilter`, `closePanel`), not setters (`setApplied`). Business logic lives in the store.
+5. Prefer many small stores to one app store. Combine them in a custom hook. Avoid the slices pattern.
+6. Combine with Query in a custom hook: filters live in Zustand, the list lives in Query (`queryKey: ['todos', filters]`).
 
 ## Related skills
 
-| Topic                       | Skill                         |
-| --------------------------- | ----------------------------- |
-| App layout, SSR (Start)     | `tanstack-start-conventions`  |
-| URL search (Router)         | `tanstack-router-conventions` |
-| URL query state (no Router) | `nuqs`                        |
+- App layout, SSR (Start): `tanstack-start-conventions`
+- URL search (Router): `tanstack-router-conventions`
+- URL query state without Router: `nuqs`
