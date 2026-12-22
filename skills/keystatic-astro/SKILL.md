@@ -47,7 +47,7 @@ Copy [examples/astro.config.example.mjs](examples/astro.config.example.mjs) to `
 - `ASTRO_ENABLE_KEYSTATIC`: adds `keystatic()`. Keep it `false` for static production builds.
 - `ASTRO_USE_NETLIFY_ADAPTER`: adds the Netlify adapter for the CMS host. Its SSR functions need their own Bun install config: skill `tech-stack` → `references/bun-install.md#netlify-ssr-and-function-packaging`.
 
-Use `output: 'static'`; Astro 5 removed `'hybrid'`.
+Use `output: 'static'`.
 
 Each deploy target has an env example:
 

@@ -2,7 +2,7 @@
 
 Build-time API data loaded through Astro content collections.
 
-**Loader contract (Astro 5+):** `defineCollection({ loader })` takes one of two things:
+**Loader contract:** `defineCollection({ loader })` takes one of two things:
 
 - a `Loader` object, which `glob()` and `file()` return;
 - a function `() => Promise<entries>` that returns entries with a string `id` (an array, or an object keyed by id).
