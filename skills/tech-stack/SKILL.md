@@ -30,7 +30,7 @@ For library docs, load only the entry of [references/llm-resources.md](reference
 
 ## Runtime and build
 
-- **Runtime and package manager:** [Bun](https://bun.sh) ≥ 1.3.14, one exact version pinned in `.bun-version`, with the global store, `bun --bun` for Vite, and `.nvmrc` for Prisma and Playwright. Pinning, Docker and Netlify installs: [references/bun-install.md](references/bun-install.md).
+- **Runtime and package manager:** [Bun](https://bun.sh), one exact version pinned in `.bun-version`, with the global store, `bun --bun` for Vite, and `.nvmrc` for Prisma and Playwright. Pinning, Docker and Netlify installs: [references/bun-install.md](references/bun-install.md).
 - **Build:** latest Vite.
 - **Lint and format:** oxlint and oxfmt with fix flags. Templates: [examples/oxfmt.config.mjs](examples/oxfmt.config.mjs), [examples/oxlint.config.mjs](examples/oxlint.config.mjs); setup and per-project tuning: [references/oxc-config.md](references/oxc-config.md). Key settings:
   - class, import and `package.json` sorting
@@ -81,8 +81,8 @@ tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.scripts.json
 
 When `compilerOptions.types` lists `bun-types` or `web`, install these as **direct** `devDependencies` (Knip and `globalStore` ignore transitive deps: [knip.md](references/knip.md), [bun-install.md](references/bun-install.md)):
 
-- `@types/bun`, pinned to the Bun floor (`1.3.14`)
-- `bun-types` (`^` that floor): `types` looks up the package name `bun-types`, so `@types/bun` alone is not enough
+- `@types/bun`, at the version in `.bun-version`
+- `bun-types` (`^` that version): `types` looks up the package name `bun-types`, so `@types/bun` alone is not enough
 - `@types/web` if the config lists `"web"`
 
 The scripts profile needs both Bun packages too. Without them, `Glob` and `Bun.file()` are untyped and agents fall back to `node:fs`.
