@@ -57,7 +57,7 @@ On iPad, users keep a finger down, slide across items and release to choose. CSS
 - **Bucket A, library menus** (Headless UI `Menu` / `Listbox`, Radix `DropdownMenu` / `Select`): touch-over works if rows use the library's active-item state, not `hover:`.
 - **Bucket B, custom inline rows** (sidebar `<button onClick>` lists, dataset pickers): CSS alone cannot do it. It needs a `Listbox`, a shared row with a pointer hook, or `pointermove` handling.
 
-### Bucket A: Headless UI v2
+### Bucket A: Headless UI
 
 Headless UI tracks the pointer while open but ignores `data-hover` on touch. Style the active row with `focus` or `data-focus:`:
 
@@ -83,12 +83,10 @@ Rows like `selected ? 'bg-yellow-400' : 'hover:bg-yellow-50'` show no preview wh
 
 A custom menu without a library:
 
-```ts
-// pointerdown on list   → remember the active index
-// pointermove           → elementFromPoint(x, y) → update the highlight
-// pointerup / cancel    → onSelect(highlighted row), close if needed
-// touch-action: none on the panel (or pointer capture) so the page does not scroll
-```
+1. `pointerdown` on the list: remember the active index.
+2. `pointermove`: `elementFromPoint(x, y)`, then update the highlight.
+3. `pointerup` / `pointercancel`: `onSelect(highlighted row)`, close if needed.
+4. Set `touch-action: none` on the panel (or use pointer capture) so the page does not scroll.
 
 ### Red flags
 
@@ -108,7 +106,7 @@ A custom menu without a library:
 
 ## 4b. Full-screen map pages (iOS viewport lock)
 
-A full-page map with floating navigation and no page scroll needs three things together: a measured height, a document that cannot scroll, and floating chrome that respects safe areas.
+A full-page map with floating navigation and no page scroll needs four things together: the viewport meta, a measured height, a document that cannot scroll, and floating chrome that respects safe areas.
 
 - **Gray strip below the map (iOS Safari).** `h-screen` / `100vh` is the large viewport, taller than the visible area. Lock to a measured height; use `100dvh` only as a fallback.
 - **Map height never matches the viewport (Chrome and Firefox on iOS).** They lack the viewport-inset APIs that `svh`/`dvh` need ([WebKit bug 242758](https://bugs.webkit.org/show_bug.cgi?id=242758)). Measure `window.innerHeight` into `--app-height` and size to `var(--app-height,100dvh)`.
@@ -140,12 +138,12 @@ window.visualViewport?.addEventListener('resize', update) // trigger only; still
 
 ```tsx
 // 4. floating chrome keeps clear of the insets.
-//    Write calc() in arbitrary values without spaces; use `_` where a space is needed.
+//    Write calc() in arbitrary values without spaces; Tailwind adds the spaces around `+` and `-` itself.
 <div className="… p-2 pt-[calc(env(safe-area-inset-top)+0.5rem)]">…top header…</div>
 <div className="… fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)]">…bottom controls…</div>
 ```
 
-Audit: flag `h-screen`, `min-h-screen`, `100vh` or `h-dvh` on any full-page map route. Confirm all four steps above, including that the document itself (not only an inner div) is height-locked.
+Audit: flag `h-screen`, `min-h-screen`, `100vh` or `h-dvh` on any full-page map route. Confirm all four steps above (meta, measured height, locked document, safe-area chrome), including that the document itself (not only an inner div) is height-locked.
 
 ## 5. Scroll, zoom, keyboard
 
@@ -159,6 +157,7 @@ Audit: flag `h-screen`, `min-h-screen`, `100vh` or `h-dvh` on any full-page map 
 - `pointer-events-none` on a parent blocks taps on its children. Check overlays and wrappers that only look disabled.
 - Checkbox and radio: tap the whole label. `flex items-center gap-3 min-h-11 cursor-pointer select-none` on the `<label>`.
 - Drag handle: a separate handle with `min-h-11`, not a 2 px divider.
+- `<div onClick>` without semantics: use `<button type="button">` or `<a href>`. Otherwise add `role="button"`, `tabIndex={0}` and `onKeyDown`.
 - `disabled` controls: `disabled:pointer-events-none disabled:opacity-50`.
 
 ## 7. Maps and canvases
@@ -171,7 +170,7 @@ See skill `react-map-gl`. Additionally:
 
 ## 8. Accessibility on touch
 
-- Icon-only buttons keep `min-h-11 min-w-11` next to their `aria-label`.
+- Icon-only buttons need an `aria-label` and still a `min-h-11 min-w-11` hit area.
 - Keep `focus-visible:ring-*` for trackpad and keyboard users on iPad.
 - Tap animations use `motion-reduce:transition-none`.
 

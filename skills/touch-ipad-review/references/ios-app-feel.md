@@ -24,13 +24,13 @@ Check these first. Each is cheap and each is visible within seconds:
 ## Baseline classes
 
 - **Every control**: `touch-manipulation select-none [-webkit-tap-highlight-color:transparent]`. Fact: [WebKit](https://webkit.org/blog/5610/more-responsive-tapping-on-ios/). Give a replacement for the tap highlight.
-- **Press feedback**: `transition-transform duration-100 active:scale-[0.97]`. [Emil Kowalski](https://emilkowal.ski/ui/7-practical-animation-tips). Never start from `scale-0`; start at 0.9 or higher.
+- **Press feedback**: `transition-transform duration-100 active:scale-[0.97]`. Source: [Emil Kowalski](https://emilkowal.ski/ui/7-practical-animation-tips). Never start from `scale-0`; start at 0.9 or higher.
 - **Inputs**: `text-base`, never `maximum-scale=1` or `user-scalable=no`. Under 16px iOS zooms on focus. Disabling zoom fails WCAG 1.4.4.
-- **Targets**: `min-h-11 min-w-11`, or a small control with `relative after:absolute after:-inset-2 after:content-['']`. [Vercel guidelines](https://vercel.com/design/guidelines): 44px on mobile.
-- **Long-press items**: `[-webkit-touch-callout:none]`. Non-standard.
+- **Targets**: `min-h-11 min-w-11`, or a small control with `relative after:absolute after:-inset-2 after:content-['']`. Source: [Vercel guidelines](https://vercel.com/design/guidelines), 44px on mobile.
+- **Long-press items**: `[-webkit-touch-callout:none]` (non-standard).
 - **Text people need**: no `select-none`. Copying an ID or a tag is a feature.
 - **Sheets, inner scrollers**: `overscroll-contain`. Fact: Safari 16+ (iOS 16+). Stops chaining only.
-- **Animated elements**: `transition-[transform,opacity]`, never `transition-all`; `motion-safe:` and `motion-reduce:`. Vercel guidelines.
+- **Animated elements**: `transition-[transform,opacity]`, never `transition-all`; `motion-safe:` and `motion-reduce:` (Vercel guidelines).
 - **Primary actions**: at the bottom, `pb-[max(env(safe-area-inset-bottom),0.75rem)]`. `env()` can be 0, so keep a floor.
 
 `:active` on iOS: MDN compat data says it applies only when the element or body has a touchstart handler. If press states do nothing, add `document.addEventListener('touchstart', () => {}, { passive: true })` once. **Test**: not confirmed on a current iOS.

@@ -2,7 +2,7 @@
 name: touch-ipad-review
 description: >-
   Review React + Tailwind apps for iPad and touch: touch targets, hover failures, Safari quirks,
-  app-like feel. Use for touch, iPad, tablet or mobile-app reviews.
+  app-like feel. Use for touch, iPad, tablet or mobile-app reviews, or when building a mobile version that should feel like an app.
 user-invocable: true
 ---
 
