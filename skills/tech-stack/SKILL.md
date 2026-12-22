@@ -42,10 +42,10 @@ For library docs, load only the entry of [references/llm-resources.md](reference
 ## React and TypeScript
 
 - **UI:** React 19, React Compiler on (skill `react-dev`).
-- **TypeScript:** `typescript@^7` (the native port; [7.0 release](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/)). The workspace `typescript` package provides both `tsc` and the editor language service; add no separate compiler binary. Nightlies: `typescript@next`. Add `typescript` only to repos with TS source.
+- **TypeScript:** `typescript@^7` (the native port; [7.0 release](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/)). The workspace `typescript` package provides both `tsc` and the editor language service; add no separate compiler binary. Nightlies: `typescript@next`, not `@typescript/native-preview`. Add `typescript` only to repos with TS source.
 - **Scaffold:** in `package.json`, `devDependencies.typescript` `^7` and `"type-check": "tsc --noEmit"` (add `-p` with split tsconfigs). When CI runs on another platform than dev, pin `@typescript/typescript-darwin-arm64` and `@typescript/typescript-linux-x64` in `optionalDependencies` at the same version. `bunfig.toml`: [references/bun-install.md](references/bun-install.md).
 - **Editor (VS Code / Cursor):** commit `.vscode/settings.json` from [examples/vscode.settings.typescript.json.template](examples/vscode.settings.typescript.json.template) (merge with the oxc keys from [references/oxc-config.md](references/oxc-config.md)) and recommend the **TypeScript 7** extension (`TypeScriptTeam.native-preview`) via [examples/vscode.extensions.json.template](examples/vscode.extensions.json.template). `js/ts.tsdk.path` must point to the same `typescript` package root as `tsc` (not `lib/`); otherwise editor diagnostics disagree with `bun run type-check`. In a monorepo, prefix it with the package folder (`app/node_modules/typescript`, as in [tilda-geo](https://github.com/FixMyBerlin/tilda-geo/blob/develop/.vscode/settings.json)). Switch back with **Disable TypeScript 7 Language Server** when an editor plugin still needs TS 6 (Vue, Astro, Svelte, Angular templates).
-- **Verify:** all three print 7.x, and the editor shows TypeScript 7 as enabled:
+- **Verify:** the first two print 7.x, `type-check` passes, and the editor shows TypeScript 7 as enabled:
 
   ```bash
   node -e "console.log(require('typescript/package.json').version)"
@@ -65,6 +65,8 @@ Use two profiles; do not merge app and scripts into one config.
 | ------------------------- | ---------------------------------------------------------------- | --------------------------------- |
 | App (DOM, TanStack Start) | [examples/tsconfig.app.json](examples/tsconfig.app.json)         | total-typescript `bundler/dom`    |
 | Scripts (CLI, no DOM)     | [examples/tsconfig.scripts.json](examples/tsconfig.scripts.json) | total-typescript `bundler/no-dom` |
+
+Type-check both:
 
 ```bash
 tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.scripts.json

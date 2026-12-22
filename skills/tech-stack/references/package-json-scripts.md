@@ -21,7 +21,7 @@ Agents and docs reference only these names.
 - **`check-pre-push`** (run by the husky [pre-push](../examples/husky/pre-push.template) hook): mutating parallel leaves; swap in repo-specific steps (`type-check-deploy`, strict `knip`).
 - **`check-full`** (optional, e.g. trassenscout): `check-pre-push`, then `e2e`.
 
-Without Knip: drop `knip-warn` from `check` and `knip` from `check-pre-push` ; `check-pre-push` then often equals `check`.
+Without Knip: drop `knip-warn` from `check` and `knip` from `check-pre-push`; `check-pre-push` then often equals `check`.
 
 **Monorepos and repo-specific steps:** add them as `check-pre-push` leaves in `package.json` (topic-docs regen, `processing/` check, `migrate-check-test`), not in the husky hook. List the leaves directly instead of `check && …`, so substitutions stay visible.
 

@@ -17,7 +17,7 @@ Copy [knip.config.mjs.template](../examples/knip.config.mjs.template) to the pro
 
 - **`entry`:** the roots Knip traces from. A missing entry causes false "unused file/dep" reports. Keep the app entrypoints: router, route files, tests, `scripts/`, seeds. Add config files that Knip plugins miss (`vite.config.ts`, `playwright.config.ts`). Drop globs that match nothing.
 - **`paths`:** alias mapping for unlisted-import resolution. Omit it when the aliases live only in tsconfig; add only Vite or webpack aliases that tsconfig lacks.
-- **`ignoreBinaries`:** CLIs used in scripts that are no npm deps; suppresses false "unlisted binary". Keep the tools you shell out to (`gh`, `rg`, `code`), add project CLIs, remove names you never call.
+- **`ignoreBinaries`:** CLIs used in scripts that are not npm deps; suppresses false "unlisted binary". Keep the tools you shell out to (`gh`, `rg`, `code`), add project CLIs, remove names you never call.
 - **`ignore`:** skips matched paths entirely. `.agents/**` covers agent scratch. Add generated output dirs if needed; prefer `ignoreFiles` when only "unused file" is wrong.
 
 [Knip config reference](https://knip.dev/reference/configuration).

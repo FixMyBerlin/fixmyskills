@@ -25,8 +25,8 @@ FROM oven/bun:<version>-debian
 "engines": { "bun": ">=<version>" }
 ```
 
-- A CI check fails when `.bun-version`, the Dockerfile tags, `engines.bun` and Netlify's `BUN_VERSION` disagree, so a Dependabot bump of one of them becomes a deliberate upgrade. Reference: tilda-geo `.github/scripts/verify-bun-version.ts`.
-- `predev` warns when the local Bun differs from the pin, and when npm has a newer Bun. Tell the user about a newer Bun and ask before upgrading.
+- A CI check fails when `.bun-version`, the Dockerfile tags, `engines.bun` and Netlify's `BUN_VERSION` disagree, so a Dependabot bump of one of them becomes a deliberate upgrade. Reference implementation: [verify-bun-version.ts](https://github.com/FixMyBerlin/tilda-geo/blob/develop/.github/scripts/verify-bun-version.ts).
+- `predev` warns when the local Bun differs from the pin, and when npm has a newer Bun. Reference implementation: [checkBunVersion.ts](https://github.com/FixMyBerlin/tilda-geo/blob/develop/app/scripts/predev/checkBunVersion.ts). Tell the user about a newer Bun and ask before upgrading.
 - Version numbers in this skill are minimums for features, not the version to use.
 
 ## Decisions (not in templates)
@@ -53,7 +53,7 @@ BUN_VERSION = "<version>" # same as .bun-version; Netlify does not read that fil
 BUN_FLAGS = "--frozen-lockfile --config=bunfig.netlify.toml"
 ```
 
-**`BUN_VERSION` is required.** Netlify's build image defaults to an older Bun, which cannot read a `bun.lock` written by Bun 1.4 (`"lockfileVersion": 3`) and fails within seconds with `UnknownLockfileVersion` in "Install dependencies". GitHub CI and the local build stay green. Keep it equal to `.bun-version`; the CI check above enforces that.
+**`BUN_VERSION` is required.** Netlify's build image defaults to an older Bun, which may not read the current `bun.lock` format and fails within seconds with `UnknownLockfileVersion` in "Install dependencies". GitHub CI and the local build stay green. Keep it equal to `.bun-version`; the CI check above enforces that.
 
 `--config` replaces the project `bunfig.toml` instead of merging, so Netlify gets a project-local tree while `bunfig.toml` keeps `globalStore` for local/dev. No `--linker=hoisted` needed.
 
@@ -89,7 +89,7 @@ List packages that must stay under `node_modules/.bun/<pkg>@…/` (real dir, not
 
 Also use this when TypeScript peer/lib resolution breaks because a type-shipping package lives in the global store (e.g. `bun-types` needing `undici-types` without DOM; UI libs whose `.d.ts` walk for `@types/react`). Keep the list **small** — each entry leaves the shared store.
 
-A package installed under an npm alias (`"nitro": "npm:nitro-nightly@…"`) is listed under its real name (`nitro-nightly`). Bun ≥ 1.4.4 writes that name into the `trustedDependencies` of `bun.lock`; older Bun, including the one Dependabot runs, drops it, and the next local `bun install` adds it back. The install result is the same either way: commit the line and never revert it.
+A package installed under an npm alias (`"nitro": "npm:nitro-nightly@…"`) is listed under its real name (`nitro-nightly`). Bun writes that name into the `trustedDependencies` of `bun.lock`. Dependabot's Bun may drop this line; the next local `bun install` adds it back. The install result is the same either way: commit it, never revert it.
 
 After changing `trustedDependencies` or bunfig: `rm -rf node_modules && bun install`.
 
