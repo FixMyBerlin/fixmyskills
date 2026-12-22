@@ -1,9 +1,9 @@
 ---
 name: osm-pbfs
 description: >-
-  Find the shared OSM PBF cache and symlink extracts into a project. Use when a task needs .osm.pbf
-  files (Geofabrik extracts, osmium, osm2pgsql, tilemaker) or current OSM data (extract age, minute
-  diffs, pyosmium-up-to-date).
+  Analyse OSM data from the shared local PBF cache instead of Overpass or postpass. Use for any OSM
+  data analysis or count, .osm.pbf files, Geofabrik extracts, osmium, osm2pgsql, tilemaker, or
+  updating an extract to the latest minute.
 user-invocable: true
 ---
 
@@ -25,11 +25,14 @@ In a project, also run `grep -s OSM_PBFS_DIR .env.example .env`: listed in
 
 ## Rules
 
-1. Symlink, never copy, a PBF from the cache into a repo.
-2. Never download an extract that is already in the cache, unless it is too
+1. Analyse OSM data from a PBF (osmium, pyosmium, osm2pgsql), not with Overpass
+   Turbo or postpass: a local extract is complete, reproducible and has no
+   rate limits or timeouts.
+2. Symlink, never copy, a PBF from the cache into a repo.
+3. Never download an extract that is already in the cache, unless it is too
    old for the task (see below).
-3. A missing extract goes into the cache, then gets symlinked.
-4. Never commit `.osm.pbf` files; make sure `*.osm.pbf` is gitignored.
+4. A missing extract goes into the cache, then gets symlinked.
+5. Never commit `.osm.pbf` files; make sure `*.osm.pbf` is gitignored.
 
 ```bash
 PBF_DIR="${OSM_PBFS_DIR:-$HOME/Development/_osm-pbfs}" # repeat in every Bash call; shell state does not persist
