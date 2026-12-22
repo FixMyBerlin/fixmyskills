@@ -1,6 +1,6 @@
 # TanStack Start: path params & search - API (server) routes
 
-FMC Start apps validate with Zod 4; pin `zod@4.4.3`. UI routes (`validateSearch`, typed `Route.useSearch()`): skill `tanstack-router-conventions` → `references/params-search-ui-routes.md`.
+FMC Start apps validate with Zod 4. UI routes (`validateSearch`, typed `Route.useSearch()`): skill `tanstack-router-conventions` → `references/params-search-ui-routes.md`.
 
 Server route handlers receive only `request`, `params` and `context`. `GET` gets no validated `search` object.
 
