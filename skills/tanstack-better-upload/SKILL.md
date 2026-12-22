@@ -9,56 +9,46 @@ user-invocable: true
 
 # Better Upload (TanStack Start)
 
-**@better-upload/server** + **@better-upload/client** — presigned direct-to-S3 uploads via TanStack Start POST handlers and `useUploadFiles` / `useUploadFile`.
+`@better-upload/server` and `@better-upload/client` upload files from the browser straight to S3 with presigned URLs. A TanStack Start POST handler signs the upload; the client uses `useUploadFiles` or `useUploadFile`.
 
-**react-dropzone** — optional FMC add-on for drag-and-drop **multi-file** UX. Add it only when the product needs that interaction (`multipleFiles`, batch progress). Single-file pickers, plain `<input>` and paste areas call `upload()` directly — no dropzone dependency ([dropzone-ui.md](references/dropzone-ui.md)).
+Add `react-dropzone` only for multi-file drag-and-drop with batch progress. Single-file pickers, plain `<input>` and paste areas call `upload()` directly ([dropzone-ui.md](references/dropzone-ui.md)).
 
-**Upstream (Better Upload):** [llms-full.txt](https://better-upload.com/llms-full.txt) · [quickstart](https://better-upload.com/docs/quickstart-single.mdx)
+Upstream docs: [llms-full.txt](https://better-upload.com/llms-full.txt) · [quickstart](https://better-upload.com/docs/quickstart-single.mdx)
 
-## Architecture (FMC)
+## Flow
 
 ```text
 Client                          Server API route                 S3
 ──────                          ────────────────                 ──
-file picker / dropzone* onDrop
+file picker / dropzone onDrop
   → useUploadFiles.upload()  →  handleRequest(router)       →  PUT presigned
-  → onUploadComplete         →  onBeforeUpload (auth, keys)
-  → create*Fn (server fn)    →  (separate RPC, not Better Upload)
+                                onBeforeUpload (auth, keys)
+  → onUploadComplete
+  → create*Fn (server fn)    →  separate RPC, not Better Upload
   → invalidate queries
-
-* dropzone = optional react-dropzone layer (multi-file drag-and-drop only)
 ```
 
-**Two phases:** bytes to S3, then app DB row via server function. See [troubleshooting.md](references/troubleshooting.md).
+An upload has two phases: the bytes go to S3, then a server function writes the DB row ([troubleshooting.md](references/troubleshooting.md)).
 
-## References (read as needed)
+## Rules
 
-| Situation                                                         | File                                                  |
-| ----------------------------------------------------------------- | ----------------------------------------------------- |
-| **First-time setup** — packages, env, CORS, API route, smoke test | [first-time-setup.md](references/first-time-setup.md) |
-| Server `Router`, `route()`, `onBeforeUpload`, metadata            | [server-router.md](references/server-router.md)       |
-| `useUploadFiles`, events, DB payload after complete               | [client-hooks.md](references/client-hooks.md)         |
-| **Optional** multi-file dropzone UI (react-dropzone)              | [dropzone-ui.md](references/dropzone-ui.md)           |
-| `getObject`, `deleteObject`, `presignGetObject`, S3 client policy | [s3-helpers.md](references/s3-helpers.md)             |
-| Serving uploads (GET proxy, `<img>` previews, dev Vite plugin)    | [serving-uploads.md](references/serving-uploads.md)   |
-| Errors, anti-patterns, debugging                                  | [troubleshooting.md](references/troubleshooting.md)   |
+- **Route name**: client `route: 'upload'` matches the key in `routes: { upload: route({...}) }`.
+- **API path**: the client defaults to `/api/upload`. Set `api` when the TanStack route differs.
+- **Handler**: `return handleRequest(request, router)`. Inside try/catch, use `return await`. There is no Next.js adapter.
+- **Auth**: check auth in the handler or in `onBeforeUpload`. Mark the route with `endpointAuth.inherited(...)` when the handler checks auth.
+- **DB after upload**: call `useMutation({ mutationFn: createUploadFn })` in `onUploadComplete`. `createUploadFn` is an app server function (trassenscout: `src/server/uploads/uploads.functions.ts`).
+- **Boundaries**: write post-upload persistence as `createServerFn` in `*.functions.ts`. Import `@better-upload/server` only in server files.
+- **S3 access**: use `getConfiguredS3Client()` (`aws()`) with `@better-upload/server/helpers`. Use `@aws-sdk/client-s3` only for an operation the helpers lack ([s3-helpers.md](references/s3-helpers.md)).
+- **Serve via API**: `<img>` / `<video>` previews from GET `/api/` routes need `forwardApiRequestsPastViteAssetMiddleware()` in `vite.config.ts` in dev ([serving-uploads.md](references/serving-uploads.md)).
 
-## Related skills
+## References
 
-- `tanstack-router-conventions` — routes, search params (when wiring upload UI to URL state)
-- `tanstack-start-conventions` — layout, `.server.ts` / `.functions.ts`, API route boundaries, SSR
+- [first-time-setup.md](references/first-time-setup.md): packages, env, CORS, API route, smoke test. Start here for a new app.
+- [server-router.md](references/server-router.md): server `Router`, `route()`, `onBeforeUpload`, metadata.
+- [client-hooks.md](references/client-hooks.md): `useUploadFiles`, events, DB payload after complete.
+- [dropzone-ui.md](references/dropzone-ui.md): multi-file dropzone UI with react-dropzone.
+- [s3-helpers.md](references/s3-helpers.md): S3 client, `getObject`, `deleteObject`, `presignGetObject`.
+- [serving-uploads.md](references/serving-uploads.md): GET proxy routes, `<img>` previews, dev Vite plugin.
+- [troubleshooting.md](references/troubleshooting.md): errors, anti-patterns, debugging.
 
-## Usage rules (daily work)
-
-| Topic           | Rule                                                                                                                                                                                        |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Route name      | Client `route: 'upload'` must match `routes: { upload: route({...}) }`                                                                                                                      |
-| API path        | Client defaults to `/api/upload`; set `api` when the TanStack route differs                                                                                                                 |
-| Handler         | `return handleRequest(request, router)`, or `return await handleRequest(...)` inside try/catch — no Next.js adapter                                                                         |
-| Auth            | Enforce in handler or `onBeforeUpload`; `endpointAuth.inherited(...)` when auth lives in handler                                                                                            |
-| DB after upload | `useMutation({ mutationFn: createUploadFn })` in `onUploadComplete` (app server fn; trassenscout: `src/server/uploads/uploads.functions.ts`)                                                |
-| Boundaries      | Post-upload persistence in `*.functions.ts` + `createServerFn`; never import `@better-upload/server` in client components                                                                   |
-| S3 access       | `getConfiguredS3Client()` (`aws()`) + `@better-upload/server/helpers` — not `@aws-sdk/client-s3` unless helpers lack the op ([s3-helpers.md](references/s3-helpers.md))                     |
-| Serve via API   | GET `/api/` routes for `<img>` / `<video>` previews need `forwardApiRequestsPastViteAssetMiddleware()` in `vite.config.ts` (dev only) — [serving-uploads.md](references/serving-uploads.md) |
-
-For setup steps and checklists, start with [first-time-setup.md](references/first-time-setup.md).
+Related skills: `tanstack-start-conventions` (file boundaries, API routes, SSR) and `tanstack-router-conventions` (search params).

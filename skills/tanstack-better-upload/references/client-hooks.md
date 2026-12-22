@@ -1,55 +1,40 @@
-# Better Upload — client hooks
+# Better Upload: client hooks
 
-`@better-upload/client` hooks. Wire any file input: `<input onChange>`, button + picker, or optional [dropzone-ui.md](dropzone-ui.md).
+Any file input can call these hooks: `<input onChange>`, a button with a picker, a paste handler, or a dropzone ([dropzone-ui.md](dropzone-ui.md)).
 
-## useUploadFiles (multiple files)
-
-Primary hook for **multi-file** uploads with batch progress.
+## useUploadFiles
 
 ```tsx
 import { useUploadFiles } from '@better-upload/client'
 import type { FileUploadInfo } from '@better-upload/client'
 
-const uploader = useUploadFiles({
+const { upload, control, isPending, progresses } = useUploadFiles({
   route: 'upload', // key in router.routes
-  api: `/api/${projectSlug}/upload`, // omit if default /api/upload
+  api: `/api/${projectSlug}/upload`, // omit for the default /api/upload
   onError: (error) => {
     const msg = error instanceof Error ? error.message : String(error)
     setUploadError(translateServerError(msg))
   },
-  onUploadFail: () => {
-    // optional — per-file errors shown in progress UI
-  },
   onUploadComplete: async ({ files }: { files: FileUploadInfo<'complete'>[] }) => {
-    // Phase 2: persist each completed upload as a DB row (server fn)
+    // Phase 2: one DB row per completed file
     for (const file of files) {
-      await createUploadRecord(file) // app helper: wraps the persist server fn (trassenscout: `src/components/uploads/useUploadRecordCreation.ts`)
+      await createUploadRecord(file) // app helper around createUploadFn (trassenscout: src/components/uploads/useUploadRecordCreation.ts)
     }
   },
 })
-
-// Destructure for UI
-const { upload, control, isPending, progresses } = uploader
-// control = { upload, isPending, progresses } for dropzone components
+// control = { upload, isPending, progresses }; pass it to dropzone components
 ```
 
-## FileUploadInfo after complete
+For a single file, use `useUploadFile`; its control type is `UploadHookControl<false>`.
+
+## DB payload
 
 ```ts
-file.name
-file.size
-file.type
-file.objectInfo.key // S3 key — store as externalUrl or resolve via `getS3Url(key)` (app helper, trassenscout: `src/shared/uploads/url.ts`; tilda-geo: `s3VirtualHostedUrl({ bucket, key })` in `app/src/server/s3VirtualHostedUrl.server.ts`)
-file.progress // 0–1 during upload
-```
-
-Build DB payload from completed file (`createUploadFn` is an app server fn; trassenscout: `src/server/uploads/uploads.functions.ts`, called through `useMutation` in `createUploadRecord`):
-
-```ts
+// file: FileUploadInfo<'complete'>
 await createUploadFn({
   data: {
     title: file.name,
-    externalUrl: getS3Url(file.objectInfo.key),
+    externalUrl: getS3Url(file.objectInfo.key), // app URL helper, see below
     mimeType: file.type || null,
     fileSize: file.size || null,
     projectSlug,
@@ -58,17 +43,19 @@ await createUploadFn({
 })
 ```
 
-## Events summary
+URL helpers: trassenscout `getS3Url(key)` in `src/shared/uploads/url.ts`; tilda-geo `s3VirtualHostedUrl({ bucket, key })` in `app/src/server/s3VirtualHostedUrl.server.ts`.
 
-| Callback                  | When                                               |
-| ------------------------- | -------------------------------------------------- |
-| `onBeforeUpload` (client) | Transform/rename files before request              |
-| `onUploadBegin`           | After server returns presigned URLs, before S3 PUT |
-| `onUploadProgress`        | Per-file progress updates                          |
-| `onUploadComplete`        | At least one file succeeded                        |
-| `onUploadFail`            | At least one file failed                           |
-| `onError`                 | Critical failure; zero files uploaded              |
-| `onUploadSettle`          | Always after batch finishes                        |
+## Events
+
+| Callback                  | When                                                |
+| ------------------------- | --------------------------------------------------- |
+| `onBeforeUpload` (client) | Before the request; transform or rename files       |
+| `onUploadBegin`           | After the server returns presigned URLs, before PUT |
+| `onUploadProgress`        | Per-file progress                                   |
+| `onUploadComplete`        | At least one file succeeded                         |
+| `onUploadFail`            | At least one file failed                            |
+| `onError`                 | Critical failure; no file was uploaded              |
+| `onUploadSettle`          | Always, after the batch finishes                    |
 
 ## Metadata
 
@@ -76,21 +63,10 @@ await createUploadFn({
 upload(files, { metadata: { surveyResponseId, surveySessionId } })
 ```
 
-Read on server as `clientMetadata` in `onBeforeUpload`. It is a client hint only — validate it there with Zod ([server-router.md](server-router.md)).
+The server reads it as `clientMetadata` in `onBeforeUpload`. It is untrusted; validate it there with Zod ([server-router.md](server-router.md)).
 
-## useUploadFile (single file)
+## TanStack Query
 
-For button + single file picker. Use `useUploadFile` with `UploadHookControl<false>`.
+Use `useUploadFiles` for the bytes and `useMutation` for the DB row. Call the low-level `uploadFiles()` / `uploadFile()` inside `useMutation` only when there is no progress UI.
 
-## TanStack Query integration
-
-Bytes go through `useUploadFiles`; the DB row is `useMutation({ mutationFn: createUploadFn })` inside `onUploadComplete` (wrapped as `createUploadRecord(file)`, see above). `uploadFiles()` / `uploadFile()` inside `useMutation` only when there is no `UploadHookControl` UI — otherwise prefer `useUploadFiles`.
-
-## Helpers
-
-```ts
-import { formatBytes } from '@better-upload/client/helpers'
-formatBytes(file.size) // "1.5 MB"
-```
-
-Route/API mismatch and error callbacks: [troubleshooting.md](troubleshooting.md).
+`formatBytes(file.size)` from `@better-upload/client/helpers` formats sizes ("1.5 MB").

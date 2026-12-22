@@ -1,21 +1,16 @@
-# Better Upload — S3 client & helpers
+# Better Upload: S3 client and helpers
 
-## Default rule
+Use Better Upload for all S3 work. Use `@aws-sdk/client-s3` (`S3Client`, `PutObjectCommand`) only for an operation the helpers lack ([below](#when-raw-aws-sdk-is-justified)).
 
-**Do not** use `@aws-sdk/client-s3`, `S3Client` or `PutObjectCommand` for routine S3 work (only for a confirmed helper gap, see [below](#when-raw-aws-sdk-is-justified)). Use Better Upload end-to-end:
-
-| Layer             | Package                                             | Use for                                                         |
-| ----------------- | --------------------------------------------------- | --------------------------------------------------------------- |
-| Client factory    | `@better-upload/server/clients` (`aws()`, etc.)     | Single configured instance for router + helpers                 |
-| Browser uploads   | `@better-upload/server` (`Router`, `handleRequest`) | Presigned client PUT — not helpers, not raw SDK                 |
-| Server object ops | `@better-upload/server/helpers`                     | `getObject`, `deleteObject`, `presignGetObject`, `putObject`, … |
-
-FMC pattern: one `getConfiguredS3Client()` in `s3Client.server.ts` — return `aws({ ... })` — shared by the upload router and all helper calls.
+- **Client factory**: `@better-upload/server/clients` (`aws()`, etc.). One configured instance for the router and the helpers.
+- **Browser uploads**: `@better-upload/server` (`Router`, `handleRequest`). Presigned PUT from the browser.
+- **Server object ops**: `@better-upload/server/helpers` (`getObject`, `deleteObject`, `presignGetObject`, `putObject`, …).
 
 ## Client factory
 
 ```ts
-import { aws } from '@better-upload/server/clients'
+// s3Client.server.ts
+import { aws } from '@better-upload/server/clients' // also: cloudflare, backblaze, minio, custom
 
 export function getConfiguredS3Client() {
   return aws({
@@ -26,36 +21,24 @@ export function getConfiguredS3Client() {
 }
 ```
 
-Also available: `cloudflare`, `backblaze`, `minio`, `custom`, etc. See [helpers-server](https://better-upload.com/docs/helpers-server.mdx).
+Other providers: [helpers-server](https://better-upload.com/docs/helpers-server.mdx).
 
-## Router vs helpers
+## Which API
 
-| Use case                                                       | API                                                                                                                                                                                      |
-| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Browser / dropzone uploads                                     | `Router` + `handleRequest` + presigned URLs                                                                                                                                              |
-| Server-side buffer/file put (email attachment, sync overwrite) | `putObject` helper + `getConfiguredS3Client()`                                                                                                                                           |
-| Download / stream                                              | `getObject`, `getObjectBlob`, `getObjectStream` — inline `<img>` of private uploads usually via GET API route + proxy, not `presignGetObject` ([serving-uploads.md](serving-uploads.md)) |
-| Delete on record removal                                       | `deleteObject`, `deleteObjects`                                                                                                                                                          |
-| Signed download link                                           | `presignGetObject`                                                                                                                                                                       |
-| Metadata only                                                  | `headObject`                                                                                                                                                                             |
-
-## Common helpers
+- **Browser and dropzone uploads**: `Router` + `handleRequest` + presigned URLs.
+- **Server-side put of a buffer** (email attachment, sync overwrite): `putObject`.
+- **Download or stream**: `getObject`, `getObjectBlob`, `getObjectStream`. Inline `<img>` of private uploads goes through a GET API route proxy ([serving-uploads.md](serving-uploads.md)).
+- **Delete with the DB record**: `deleteObject`, `deleteObjects`.
+- **Signed download link**: `presignGetObject`.
+- **Metadata only**: `headObject`.
 
 ```ts
 import { getObject, deleteObject, presignGetObject, putObject } from '@better-upload/server/helpers'
 
 const s3 = getConfiguredS3Client()
-
 const object = await getObject(s3, { bucket: S3_BUCKET, key })
-
 await deleteObject(s3, { bucket: S3_BUCKET, key })
-
-const url = await presignGetObject(s3, {
-  bucket: S3_BUCKET,
-  key,
-  expiresIn: 3600,
-})
-
+const url = await presignGetObject(s3, { bucket: S3_BUCKET, key, expiresIn: 3600 })
 await putObject(s3, {
   bucket: S3_BUCKET,
   key,
@@ -65,26 +48,15 @@ await putObject(s3, {
 })
 ```
 
-## Trassenscout (reference app)
-
-**Better Upload path (the norm):**
-
-- Upload router / `handleRequest` → `getConfiguredS3Client()`
-- Serve, fetch PDF, delete → `getObject` / `deleteObject` + `getConfiguredS3Client()`
-
-**Not used in Trassenscout despite comments:** Range/partial reads via `GetObjectCommand` (the documented reason for a separate `getAwsSdkS3Client()`).
-
-**Not direct client usage:** `S3ServiceException` in `summarizeUpload.server.ts` — error typing only.
-
 ## When raw AWS SDK is justified
 
-Add `@aws-sdk/client-s3` and a separate `getAwsSdkS3Client()` only when Better Upload helpers lack the operation (e.g. Range header on GetObject, command options helpers do not expose). Document the reason next to the factory. Try `putObject` / `getObject` / other helpers first.
+Try the helpers first. Add `@aws-sdk/client-s3` with a separate `getAwsSdkS3Client()` only when they lack the operation, for example a Range header on GetObject. Write the reason next to the factory.
+
+Trassenscout has a `getAwsSdkS3Client()` whose comment names Range reads, but no code makes Range reads. Its `S3ServiceException` in `summarizeUpload.server.ts` is only for error typing.
 
 ## Object keys and URLs
 
-- Keys come from `generateObjectInfo` in `onBeforeUpload` (browser uploads) or shared key helpers (server puts)
-- Store key or full URL in DB via an app URL helper (trassenscout: `getS3Url(key)` in `src/shared/uploads/url.ts`; tilda-geo: `s3VirtualHostedUrl` in `app/src/server/s3VirtualHostedUrl.server.ts`)
+- Browser uploads get their keys from `generateObjectInfo` in `onBeforeUpload`. Server puts use the shared key helpers.
+- Store the key or the full URL through the app URL helper (trassenscout: `getS3Url(key)` in `src/shared/uploads/url.ts`; tilda-geo: `s3VirtualHostedUrl` in `app/src/server/s3VirtualHostedUrl.server.ts`).
 
-## Multipart
-
-`multipart: true` / `partSize` are route options — [server-router.md](server-router.md); 0-byte gotcha in [troubleshooting.md](troubleshooting.md). Package version pin: [first-time-setup.md](first-time-setup.md).
+Multipart options: [server-router.md](server-router.md).

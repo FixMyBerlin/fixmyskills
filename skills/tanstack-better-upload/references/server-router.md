@@ -1,14 +1,15 @@
-# Better Upload — server router
+# Better Upload: server router
 
-## Router shape
+## Router factory
+
+Use a shared `createUploadRouter({ keyPrefix, userId, onBeforeUpload })` when several endpoints share the S3 config and differ in key prefix or validation.
 
 ```ts
 import { route, type Router } from '@better-upload/server'
-import { aws } from '@better-upload/server/clients'
 
 export function createUploadRouter(options: CreateUploadRouterOptions) {
   return {
-    client: aws({ accessKeyId, secretAccessKey, region }),
+    client: getConfiguredS3Client(), // aws(), see s3-helpers.md
     bucketName: S3_BUCKET,
     routes: {
       upload: route({
@@ -22,6 +23,7 @@ export function createUploadRouter(options: CreateUploadRouterOptions) {
               key: `${rootFolder}/${keyPrefix}/${crypto.randomUUID()}/${sanitize(file.name)}`,
               metadata: { userId: String(userId), source: 'uploadDropzone' },
             }),
+            // bucketName: override per request
           }
         },
       }),
@@ -30,29 +32,26 @@ export function createUploadRouter(options: CreateUploadRouterOptions) {
 }
 ```
 
-## Route options (multiple files)
+Keys combine the tenant scope (`projectSlug`, user id), a UUID and the filename cleaned with `sanitizeKey`. The `source` metadata helps debugging.
 
-| Option                | Purpose                                                      |
-| --------------------- | ------------------------------------------------------------ |
-| `multipleFiles: true` | Batch upload                                                 |
-| `maxFiles`            | Server-enforced count                                        |
-| `maxFileSize`         | Bytes per file                                               |
-| `fileTypes`           | MIME allowlist, e.g. `['image/*', 'application/pdf']`        |
-| `multipart: true`     | Required for files **> 5GB**; optional speed boost below 5GB |
-| `partSize`            | Multipart chunk size (default 50MB)                          |
+## Route options
 
-Prefer `fileTypes` on the route **and** explicit validation in `onBeforeUpload` when rules are complex (e.g. Office MIME list).
+```ts
+route({
+  multipleFiles: true,
+  maxFiles: 10, // enforced on the server
+  maxFileSize: 50 * 1024 * 1024, // bytes per file
+  fileTypes: ['image/*', 'application/pdf'], // MIME allowlist
+  multipart: true, // required above 5 GB, optional below; 0-byte files then fail
+  partSize: 50 * 1024 * 1024, // multipart chunk size, default 50 MB
+})
+```
 
-## onBeforeUpload
+Set `fileTypes` on the route. Also validate in `onBeforeUpload` when the rules are complex, such as a list of Office MIME types.
 
-Runs **before** presigned URLs are generated. Receives `req`, `files`, `clientMetadata` (from client `upload(..., { metadata })`).
+## onBeforeUpload and RejectUpload
 
-Return value can include:
-
-- `generateObjectInfo({ file })` → `{ key, metadata? }` per file
-- `bucketName` override per request
-
-Reject uploads by throwing from `onBeforeUpload`. **Prefer `RejectUpload`:**
+`onBeforeUpload` runs before the presigned URLs exist. It receives `req`, `files` and `clientMetadata`. Reject with `RejectUpload`:
 
 ```ts
 import { RejectUpload } from '@better-upload/server'
@@ -60,23 +59,18 @@ import { RejectUpload } from '@better-upload/server'
 if (!user) throw new RejectUpload('Not logged in')
 ```
 
-**Why `RejectUpload` over a plain `Error`:** `handleRequest` catches `RejectUpload` internally and returns **HTTP 400** with body `{ error: { type: 'rejected', message } }` — exactly the envelope `@better-upload/client` parses (`onError` reads `error.message`). A plain `Error` is **rethrown out of `handleRequest`** (there is no outer try/catch); left alone it surfaces as a 500 with no client-parseable message.
+Reason: `handleRequest` catches `RejectUpload` and returns HTTP 400 with `{ error: { type: 'rejected', message } }`. The client parses exactly this body, and `onError` reads `error.message`. `handleRequest` rethrows a plain `Error`; uncaught, it becomes a 500 without a readable message.
 
-In Trassenscout the `onBeforeUpload` paths throw `RejectUpload`; the `uploadErrorResponse` wrapper is only a catch-all that maps unexpected/auth errors to a fallback `Response`. If you rely on a plain `Error`, that wrapper must emit the same `{ error: { message } }` envelope — a bare `{ error: 'string' }` body is **not** parsed (`error.message` is `undefined`), so the client shows a generic fallback.
+In trassenscout, `uploadErrorResponse` is only a catch-all for unexpected and auth errors. A wrapper like it must return the same `{ error: { message } }` shape. The client cannot parse a bare `{ error: 'string' }` and shows a generic message.
 
-## onAfterSignedUrl
+`onAfterSignedUrl` runs after the URLs exist; its `files` include `objectInfo`. Use it for logging and side effects that must not block the client.
 
-Runs after URLs are generated; `files` include `objectInfo`. Use for logging or side effects that do not need to block the client.
+## Client metadata
 
-## Client metadata flow
-
-```tsx
-// Client
-upload(files, { metadata: { surveyResponseId: 1, surveySessionId: 2 } })
-```
+Validate client metadata with Zod in `onBeforeUpload`:
 
 ```ts
-// Server onBeforeUpload
+// client: upload(files, { metadata: { surveyResponseId: 1, surveySessionId: 2 } })
 const params = SurveyUploadParamsSchema.safeParse({
   surveyResponseId: clientMetadata?.surveyResponseId,
   surveySessionId: clientMetadata?.surveySessionId,
@@ -84,41 +78,25 @@ const params = SurveyUploadParamsSchema.safeParse({
 if (!params.success) throw new RejectUpload('Missing or invalid survey session')
 ```
 
-Validate metadata with Zod in `onBeforeUpload`, not on the client alone.
-
-## Key naming
-
-Keys combine tenant scope (`projectSlug`, user id), a UUID segment and a sanitized filename (`sanitizeKey`); store `source: "uploadDropzone"` (or enum) in object metadata for debugging.
-
 ## handleRequest
 
-Single entry for all Better Upload protocol steps (sign, complete multipart, etc.):
+`handleRequest` handles every protocol step (sign, complete multipart, …). Write no presign logic yourself.
 
 ```ts
 return await handleRequest(request, router) // await inside try/catch so errors reach the catch
 ```
 
-Do not reimplement presign logic manually unless using low-level TanStack Query `uploadFiles()` API.
+## Example: several upload endpoints
 
-## Shared router factory
+- **`/api/$projectSlug/upload`**: project member; `userId` in S3 object metadata.
+- **`/api/survey-upload`**: public, bound to the survey session in `onBeforeUpload`; `surveyResponseId` and `surveySessionId` via client metadata.
+- **`/api/support/documents/upload`**: admin; `keyPrefix: "support"`.
 
-Extract `createUploadRouter({ keyPrefix, userId, onBeforeUpload })` when multiple endpoints share S3 config but differ in auth prefix or validation.
-
-## Multiple upload endpoints
-
-| Endpoint                        | Auth                                         | Metadata                                                  |
-| ------------------------------- | -------------------------------------------- | --------------------------------------------------------- |
-| `/api/$projectSlug/upload`      | Project member                               | `userId` in S3 object metadata                            |
-| `/api/survey-upload`            | Public + session binding in `onBeforeUpload` | `surveyResponseId`, `surveySessionId` via client metadata |
-| `/api/support/documents/upload` | Admin                                        | `keyPrefix: "support"`                                    |
-
-Client must set matching `api` and pass metadata:
+The client sets the matching `api` and passes the metadata:
 
 ```tsx
 useUploadFiles({ route: 'upload', api: '/api/survey-upload' })
 upload(files, { metadata: { surveyResponseId, surveySessionId } })
 ```
 
-## Non-upload S3 operations
-
-Reads/deletes outside the upload flow: see [s3-helpers.md](s3-helpers.md). Do not use `putObject` for browser uploads.
+Reads and deletes outside the upload flow: [s3-helpers.md](s3-helpers.md).

@@ -1,37 +1,35 @@
 # First-time setup
 
-One-time **Better Upload** wiring before domain-specific upload UIs. For ongoing patterns, see [server-router.md](server-router.md) and [client-hooks.md](client-hooks.md).
+One-time wiring before the first upload UI.
 
 ## Checklist
 
 ```
-Task progress (Better Upload — required):
-- [ ] Install @better-upload/server + @better-upload/client (same version)
-- [ ] Env vars + shared upload constants (bucket, region, limits)
+Better Upload:
+- [ ] Install @better-upload/server and @better-upload/client at the same version
+- [ ] Env vars and shared upload constants (bucket, region, limits)
 - [ ] S3 bucket CORS for browser PUT
 - [ ] createUploadRouter() in *.server.ts
-- [ ] TanStack API route: POST → handleRequest, ssr: false
-- [ ] Auth + validation in handler or onBeforeUpload
-- [ ] Client useUploadFiles({ route, api }) — names/paths match server
-- [ ] Smoke test: POST to app API, then PUT to S3, then DB row
+- [ ] API route: POST → handleRequest, ssr: false
+- [ ] Auth and validation in the handler or onBeforeUpload
+- [ ] Client useUploadFiles({ route, api }) matches the server names and path
+- [ ] Smoke test
 
-Task progress (serving — when previews/downloads use GET /api/ routes):
-- [ ] GET serve route (ssr: false) + auth in handler
-- [ ] forwardApiRequestsPastViteAssetMiddleware in vite.config.ts (if previews use `<img src="/api/...">`)
+Serving (when previews or downloads use GET /api/ routes):
+- [ ] GET serve route (ssr: false) with auth in the handler
+- [ ] forwardApiRequestsPastViteAssetMiddleware in vite.config.ts for <img src="/api/...">
 
-Task progress (react-dropzone — only if multi-file dropzone UX):
+react-dropzone (multi-file drag-and-drop only):
 - [ ] Install and wire per dropzone-ui.md
 ```
 
 ## Packages
 
 ```bash
-bun add @better-upload/server @better-upload/client
+bun add @better-upload/server @better-upload/client # pin both to the same version
 ```
 
-Pin `@better-upload/server` and `@better-upload/client` to the **same version**.
-
-## Environment & constants
+## Environment and constants
 
 ```env
 S3_UPLOAD_KEY=
@@ -39,53 +37,36 @@ S3_UPLOAD_SECRET=
 S3_UPLOAD_ROOTFOLDER=production   # prefix segment in object keys
 ```
 
-Shared constants (e.g. `shared/uploads/config.ts`):
-
 ```ts
+// shared/uploads/config.ts
 export const S3_BUCKET = 'my-bucket'
 export const S3_REGION = 'eu-central-1'
 export const S3_MAX_FILE_SIZE_BYTES = 1024 * 1024 * 50
-export const S3_MAX_FILES = 10
+export const S3_MAX_FILES = 10 // server route() reads maxFileSize and maxFiles from these
 ```
 
-Mirror `maxFileSize` and `maxFiles` in server `route()` from the same constants.
+## S3 bucket CORS
 
-## S3 CORS (required)
-
-Bucket CORS must allow browser `PUT` to presigned URLs: `AllowedOrigins` = app origins (localhost + prod), `AllowedMethods` `["GET","PUT","POST","DELETE"]`, `AllowedHeaders` `["*"]`, `ExposeHeaders` `["ETag"]`.
-
-## S3 client factory
-
-One shared `getConfiguredS3Client()` (`aws()`) for the upload router and all helper calls — see [s3-helpers.md](s3-helpers.md).
-
-## API route (POST handler)
-
-Minimal (official Better Upload snippet):
-
-```ts
-import { createFileRoute } from '@tanstack/react-router'
-import { handleRequest, route, type Router } from '@better-upload/server'
-import { aws } from '@better-upload/server/clients'
-
-const router: Router = {
-  client: aws(),
-  bucketName: 'my-bucket',
-  routes: {
-    images: route({ fileTypes: ['image/*'], multipleFiles: true, maxFiles: 4 }),
-  },
-}
-
-export const Route = createFileRoute('/api/upload')({
-  ssr: false,
-  server: {
-    handlers: {
-      POST: async ({ request }) => handleRequest(request, router),
-    },
-  },
-})
+```json
+[
+  {
+    "AllowedOrigins": ["http://localhost:3000", "https://<prod-origin>"],
+    "AllowedMethods": ["GET", "PUT", "POST", "DELETE"],
+    "AllowedHeaders": ["*"],
+    "ExposeHeaders": ["ETag"]
+  }
+]
 ```
 
-FMC pattern — thin route, auth in handler module:
+Use the app's real dev and production origins.
+
+## S3 client
+
+Use one `getConfiguredS3Client()` (`aws()`) for the upload router and all helpers ([s3-helpers.md](s3-helpers.md)).
+
+## API route
+
+Keep the route thin and check auth in the handler module:
 
 ```ts
 // routes/api/$projectSlug/upload/index.ts
@@ -94,7 +75,7 @@ import { handleProjectUploadRoute } from '@/server/uploads/upload-route-handlers
 import { endpointAuth } from '@/server/auth/endpointAuth.server'
 
 export const Route = createFileRoute('/api/$projectSlug/upload/')({
-  ssr: false,
+  ssr: false, // API routes: ssr: false, no validateSearch, no server-only import
   server: {
     handlers: {
       POST: ({ request, params }) => {
@@ -106,11 +87,8 @@ export const Route = createFileRoute('/api/$projectSlug/upload/')({
 })
 ```
 
-## Handler module
-
-Keep `handleRequest` wiring in `*.server.ts`:
-
 ```ts
+// server/uploads/upload-route-handlers.server.ts
 import { handleRequest } from '@better-upload/server'
 import { createUploadRouter } from './_utils/createUploadRouter'
 import { endpointAuth } from '@/server/auth/endpointAuth.server'
@@ -137,21 +115,12 @@ export async function handleProjectUploadRoute(request: Request, projectSlug: st
 }
 ```
 
-Router factory shape: [server-router.md](server-router.md).
+Router factory: [server-router.md](server-router.md). After the upload, persist with `createServerFn` in `*.functions.ts` from `onUploadComplete` and invalidate the upload list queries ([client-hooks.md](client-hooks.md)).
 
-## TanStack Start conventions
+## Serving
 
-Pair with `tanstack-start-conventions`:
-
-- API routes: **`ssr: false`**, no `validateSearch`
-- Do not add `import '@tanstack/react-start/server-only'` to API route files
-- Post-upload persistence: **`createServerFn`** in `*.functions.ts`, called from `useMutation` in `onUploadComplete`
-- Invalidate upload list queries after batch completes
-
-## Serving uploaded objects
-
-Better Upload only uploads. Serving bytes back uses separate GET API routes — proxy vs presigned URL, FMC examples, and the dev Vite plugin for `<img src="/api/...">` previews: [serving-uploads.md](serving-uploads.md). Helper APIs: [s3-helpers.md](s3-helpers.md).
+Better Upload only uploads. Serving bytes back needs separate GET API routes ([serving-uploads.md](serving-uploads.md)).
 
 ## Smoke test
 
-Authenticated upload UI → upload small file → assert DB row + S3 key. Network tab: POST to upload API, then PUT to S3.
+Sign in, upload a small file, then check the DB row and the S3 key. The network tab shows a POST to the upload API, then a PUT to S3.

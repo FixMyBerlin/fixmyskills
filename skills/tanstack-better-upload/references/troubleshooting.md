@@ -1,44 +1,33 @@
 # Troubleshooting
 
-## Two-phase upload
+## Two phases
 
-1. **Bytes to S3** — Better Upload (`useUploadFiles` → presigned PUT)
-2. **App record** — `createServerFn` in `onUploadComplete`; never before S3 completes, never skipped when the app tracks uploads in Postgres.
+1. Bytes to S3: `useUploadFiles` → presigned PUT.
+2. App record: `createServerFn` in `onUploadComplete`. Write it only after S3 completes. When the app tracks uploads in Postgres, always write it.
 
 ## Anti-patterns
 
-- `uploadFiles()` + TanStack Query **instead of** `useUploadFiles` when you need built-in progress UI
-- S3 keys or auth enforced only on the client
-- Swallowing `createUploadRecord` (app helper wrapping `createUploadFn`) errors (orphan S3 objects)
-- Importing `*.server.ts` from route files without handler-only usage (see `tanstack-start-conventions`)
-- `putObject` helper for **browser** uploads — use router + presigned URLs (`putObject` is fine for small **server-side** buffer puts)
-- `fetch` to S3 from dropzone — use `upload()` only
+- `uploadFiles()` with TanStack Query when you need progress UI. Use `useUploadFiles`.
+- S3 keys or auth decided only on the client.
+- Swallowing errors from `createUploadRecord`. This leaves orphan S3 objects.
+- Importing `*.server.ts` into route files for anything but handlers (skill `tanstack-start-conventions`).
+- `putObject` for browser uploads. Use the router and presigned URLs; `putObject` is for small server-side puts.
+- `fetch` to S3 from a dropzone. Call `upload()`.
 
 ## Error handling
 
-| Event                                   | Use for                                                       |
-| --------------------------------------- | ------------------------------------------------------------- |
-| `onError`                               | Pre-S3 failures (network, too many files, auth) — show banner |
-| `onUploadFail`                          | Some files failed after S3 attempt — optional global handler  |
-| Per-file `progress.error`               | Individual file failures in progress list                     |
-| `onBeforeUpload` throw / `RejectUpload` | Server-side rejection with message to client                  |
+- **`onError`**: failures before S3 (network, too many files, auth). Show a banner.
+- **`onUploadFail`**: some files failed at S3. Optional global handler.
+- **`progress.error`**: one file's failure, shown in the progress list.
+- **`RejectUpload` in `onBeforeUpload`**: server rejection with a message for the client. Why not a plain `Error`: [server-router.md](server-router.md).
 
-Prefer `RejectUpload('message')` for rejections — why and which envelope the client parses: [server-router.md](server-router.md). `onError` example: [client-hooks.md](client-hooks.md).
+## Symptoms
 
-## Route / API mismatch
+- **404 on POST**: client `api` differs from the TanStack route path.
+- **Unknown route**: client `route` differs from the key in `routes: { upload: ... }`.
+- **CORS error on PUT**: fix the S3 bucket CORS, not the app CORS.
+- **401/403**: the handler checks auth before `handleRequest`; the POST is same-origin, so cookies are sent.
+- **Dev 404 on `<img src="/api/...">`, production works**: add `forwardApiRequestsPastViteAssetMiddleware` ([serving-uploads.md](serving-uploads.md)).
+- **0-byte file fails**: the route has `multipart: true`.
 
-| Symptom                                    | Check                                                                                      |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| 404 on POST                                | Client `api` matches TanStack route path                                                   |
-| Unknown route                              | Client `route` string matches `routes: { upload: ... }` key                                |
-| CORS on PUT                                | S3 bucket CORS, not app CORS                                                               |
-| Auth 401/403                               | Handler runs before `handleRequest`; cookies on same-origin POST                           |
-| Dev 404 on `<img src="/api/...">`; prod OK | Add `forwardApiRequestsPastViteAssetMiddleware` — [serving-uploads.md](serving-uploads.md) |
-
-## accept / fileTypes
-
-Client `accept` on `<input>` is a UX hint mirroring server `fileTypes`. The server validates in `onBeforeUpload`; keep both in sync.
-
-## Multipart
-
-`multipart: true` on route for files **> 5GB** (optional below 5GB). Empty (0-byte) files fail with multipart enabled. Client unchanged — [server-router.md](server-router.md).
+Client `accept` is a hint that mirrors the server `fileTypes`. Keep both in sync; the server validates.

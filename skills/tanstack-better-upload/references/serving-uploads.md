@@ -1,32 +1,22 @@
 # Serving uploaded objects
 
-Better Upload handles **upload** (POST → presigned PUT). Serving bytes back to the browser is a separate GET API route. See [s3-helpers.md](s3-helpers.md) for helper APIs.
+Better Upload only uploads. Serving bytes to the browser needs a separate GET API route. Helper APIs: [s3-helpers.md](s3-helpers.md).
 
-## When to proxy through the app
+## Proxy or presigned URL
 
-| Pattern                                                                           | Use when                                                                                       |
-| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| **GET API route** (`ssr: false`) + `getObject` or shared `proxyS3Url` (preferred) | Private bucket; per-request auth; inline `<img src>`, `<video src>`, or `<a download>`         |
-| **`presignGetObject`**                                                            | Time-limited direct S3 URL; bypasses your auth handler on every load (e.g. email link, export) |
+- **GET API route (`ssr: false`) with `getObject` or the shared `proxyS3Url`**: the default. Use it for private buckets, per-request auth, inline `<img src>`, `<video src>` and `<a download>`.
+- **`presignGetObject`**: a time-limited direct S3 URL that skips your auth handler, e.g. for an email link or an export.
 
-## FMC route shapes
+## FMC routes
 
-**Trassenscout** — authenticated project uploads, used by `uploadUrl()` for `<img>` previews and downloads:
+- **Trassenscout**: `GET /api/:projectSlug/uploads/:id` (no filename) serves project uploads for `uploadUrl()` previews and downloads. `serveProjectUploadObject` checks auth.
+- **tilda-geo-regions**: `GET /api/region-uploads/:id/:filename` serves region header logos. `$filename` is cosmetic. The logo is public when it is the active logo of a public region; otherwise admin-only.
 
-- `GET /api/:projectSlug/uploads/:id` — canonical (filename-less)
-- Auth enforced in `serveProjectUploadObject` inside the handler
-
-**tilda-geo-regions** — region header logos:
-
-- `GET /api/region-uploads/:id/:filename` — `$filename` is cosmetic; auth is public when the upload is an active logo on a public region, otherwise admin-only
-
-Both stream from S3 via a shared `proxyS3Url` helper or `getObject` + `Response`.
-
-## GET handler sketch
+Both stream from S3 with `proxyS3Url` or `getObject` + `Response`.
 
 ```ts
 export const Route = createFileRoute('/api/$projectSlug/uploads/$uploadId/')({
-  ssr: false,
+  ssr: false, // handler-only API route: no validateSearch, see skill tanstack-start-conventions
   server: {
     handlers: {
       GET: async ({ request, params }) => {
@@ -41,36 +31,23 @@ export const Route = createFileRoute('/api/$projectSlug/uploads/$uploadId/')({
 })
 ```
 
-Handler-only API routes: **`ssr: false`**, no `validateSearch`. Auth inside the handler or delegated server module — see `tanstack-start-conventions`.
+## Dev only: `<img src="/api/...">` returns 404
 
-## Dev-only: Vite `Sec-Fetch-Dest` routing
+Symptom: in Vite dev, an `<img src="/api/...">` preview returns 404. The POST upload works, production works, and `fetch('/api/...')` may work too.
 
-In **Vite dev**, requests are routed by `Sec-Fetch-Dest`. Subresource destinations (`image`, `script`, `style`, `font`, `audio`, `video`) go through Vite's static-asset pipeline instead of TanStack Start / Nitro handlers. There is no file on disk at `/api/region-uploads/42/logo`, so dev returns **404** even though production works.
+Cause: Vite dev routes requests by `Sec-Fetch-Dest`. It sends `image`, `script`, `style`, `font`, `audio` and `video` requests to its static-asset pipeline, not to the TanStack Start handlers, and finds no file on disk. Production (Nitro) has no such middleware.
 
-**Symptom:** `<img src="/api/...">` preview 404s locally; POST upload works; production serve works. `fetch('/api/...')` from JS may still work (different `Sec-Fetch-Dest`).
-
-**Fix:** Add a small Vite plugin that strips `sec-fetch-dest` for `/api/` requests. Production (Nitro) is unaffected.
-
-### Plugin (copy per app)
-
-Keep in sync across FMC apps (e.g. tilda-geo-regions, trassenscout):
+Fix: copy this plugin into each app that serves previews from `/api/` (tilda-geo-regions and trassenscout have it). Keep the copies the same.
 
 ```ts
 // vite/forwardApiRequestsPastViteAssetMiddleware.ts
 import type { Plugin } from 'vite'
 
-/**
- * Vite's dev server routes requests by `Sec-Fetch-Dest`: only document-like destinations are
- * forwarded to the SSR/Nitro route handler, while `image`, `script`, `style`, `font`, `audio` and
- * `video` go through Vite's static-asset pipeline and 404 because there is no matching file on disk.
- * That breaks our `<img src="/api/...">` upload previews (an `<img>` sends `Sec-Fetch-Dest: image`).
- * Production (Nitro) has no such middleware, so this is a dev-only problem. Stripping the header
- * for `/api/` requests lets Vite pass them through to the real handlers.
- */
+/** Dev only: strip Sec-Fetch-Dest on /api/ so Vite passes `<img src="/api/...">` to the route handlers. */
 export function forwardApiRequestsPastViteAssetMiddleware(): Plugin {
   return {
     name: 'forward-api-requests-past-vite-asset-middleware',
-    enforce: 'pre',
+    enforce: 'pre', // required: must run before Vite's asset middleware
     configureServer(server) {
       server.middlewares.use((req, _res, next) => {
         if (req.url?.startsWith('/api/') && req.headers['sec-fetch-dest']) {
@@ -83,20 +60,14 @@ export function forwardApiRequestsPastViteAssetMiddleware(): Plugin {
 }
 ```
 
-### `vite.config.ts`
-
-Register **early** in `plugins` (before Vite's asset middleware). `enforce: 'pre'` on the plugin is required.
-
 ```ts
-import { forwardApiRequestsPastViteAssetMiddleware } from './vite/forwardApiRequestsPastViteAssetMiddleware'
-
+// vite.config.ts
 export default defineConfig({
   plugins: [
-    // Dev-only: let `<img src="/api/...">` reach route handlers instead of Vite's static pipeline.
-    forwardApiRequestsPastViteAssetMiddleware(),
-    // ... tanstackStart, nitro, etc.
+    forwardApiRequestsPastViteAssetMiddleware(), // early, before tanstackStart, nitro, etc.
+    // ...
   ],
 })
 ```
 
-**Not needed when:** uploads are served only via presigned S3 URLs or blob URLs — no `/api/` subresource loads in dev.
+Skip the plugin when uploads are served only through presigned S3 URLs or blob URLs.

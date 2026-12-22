@@ -1,10 +1,6 @@
-# react-dropzone UI (optional add-on)
+# react-dropzone UI
 
-**Scope:** FMC drag-and-drop **multi-file** UX on top of Better Upload. Not part of Better Upload itself.
-
-Add **react-dropzone** (`bun add react-dropzone`) only when the product needs batch drag-and-drop (`multipleFiles`, progress list); single-file, plain-input and paste flows skip it.
-
-Better Upload exposes the `UploadHookControl` contract; it does not ship a dropzone. Better Upload's [shadcn UploadDropzone](https://better-upload.com/docs/components/upload-dropzone) is built on react-dropzone — FMC apps use a custom styled variant with the same wiring.
+Add `react-dropzone` (`bun add react-dropzone`) only for multi-file drag-and-drop with a progress list. Better Upload ships no dropzone; it exposes the `UploadHookControl` contract. Its [shadcn UploadDropzone](https://better-upload.com/docs/components/upload-dropzone) uses react-dropzone, and FMC apps use a custom styled variant with the same wiring.
 
 ## Core wiring
 
@@ -15,7 +11,7 @@ import type { UploadHookControl } from '@better-upload/client'
 
 function UploadDropzoneProgress({
   control: { upload, isPending, progresses },
-  accept,
+  accept, // client hint; mirrors server fileTypes
   metadata,
   uploadOverride,
 }: {
@@ -33,9 +29,9 @@ function UploadDropzoneProgress({
           upload(files, { metadata })
         }
       }
-      if (inputRef.current) inputRef.current.value = '' // lets the same file be re-selected
+      if (inputRef.current) inputRef.current.value = '' // lets the same file be selected again
     },
-    noClick: true,
+    noClick: true, // the label opens the picker; a root click would open a second dialog
   })
 
   const inputProps = getInputProps()
@@ -45,52 +41,43 @@ function UploadDropzoneProgress({
     <label {...getRootProps()} htmlFor={inputId}>
       <input {...inputProps} id={inputId} type="file" multiple accept={accept} disabled={isPending} />
       {/* drag overlay when isDragActive */}
-      {/* progress list from progresses */}
+      {progresses.map((progress) => (
+        <FileUploadItem key={progress.objectInfo.key} progress={progress} />
+      ))}
     </label>
   )
 }
 ```
 
-`noClick: true`: the root handles drag-and-drop only; click-to-select goes through the visible `<label htmlFor={inputId}>` + input (avoids a double file dialog). `accept` is a client hint mirroring server `fileTypes` ([troubleshooting.md](troubleshooting.md)).
+A progress item is uploading (`progress < 1`), `complete` or `failed` (read `progress.error`).
 
-## Progress UI
+## FMC additions
 
-Render `progresses` from `UploadHookControl`:
-
-```tsx
-progresses.map((progress) => <FileUploadItem key={progress.objectInfo.key} progress={progress} />)
-```
-
-Per-file states: uploading (`progress < 1`), `complete`, `failed` (check `progress.error`).
-
-Use `formatBytes` from `@better-upload/client/helpers`.
-
-## Extended UX (FMC patterns)
-
-On top of the shadcn template: `beforeunload` guard and modal close guard while `isPending`, auto-hide completed rows, manual dismiss for failed rows, spinner overlay when `isPending && progresses.length === 0`, server messages through shared `translateServerError`.
+- Guard `beforeunload` and modal close while `isPending`.
+- Hide completed rows automatically; failed rows stay until dismissed.
+- Show a spinner overlay when `isPending && progresses.length === 0`.
+- Show server messages through the shared `translateServerError`.
 
 ## Component stack
 
 ```text
-UploadDropzone (domain: API path, createUploadRecord app helper, relations)
+UploadDropzone (domain: API path, createUploadRecord, relations)
   └─ UploadDropzoneBase (useUploadFiles, onUploadComplete → DB)
        └─ UploadDropzoneProgress (react-dropzone + progress list)
             └─ wrapped by UploadDropzoneContainer (layout)
 ```
 
-Domain wrappers: `SurveyUploadDropzone`, `SupportUploadDropzone` — same base, different `api` + server fn.
+Domain wrappers such as `SurveyUploadDropzone` and `SupportUploadDropzone` share the base and differ in `api` and server function.
 
-## shadcn vs custom
+## shadcn or custom
 
 | Approach                                        | When                                                       |
 | ----------------------------------------------- | ---------------------------------------------------------- |
-| `npx shadcn add @better-upload/upload-dropzone` | Greenfield, shadcn/Tailwind v4 tokens                      |
+| `npx shadcn add @better-upload/upload-dropzone` | New app with shadcn and Tailwind v4 tokens                 |
 | Custom `UploadDropzoneProgress`                 | Existing design system (Heroicons, FMC forms, German copy) |
 
-Either way: pass `control` from `useUploadFiles`, do not call S3 from dropzone directly.
+Both take `control` from `useUploadFiles`. The dropzone never calls S3 itself.
 
 ## Paste uploads
 
-A paste handler feeds the same `control.upload`: `onPasteCapture` → collect `clipboardData` files → `upload(files, { metadata })`.
-
-Dropzone anti-patterns: [troubleshooting.md](troubleshooting.md).
+Feed pasted files into the same `control.upload`: `onPasteCapture` → files from `clipboardData` → `upload(files, { metadata })`.
