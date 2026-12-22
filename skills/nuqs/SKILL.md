@@ -20,7 +20,7 @@ Put shareable state in the URL with nuqs. Put ephemeral UI state in Zustand (ski
 ## Setup
 
 ```tsx
-import { NuqsAdapter } from 'nuqs/adapters/react' // checked in nuqs 2.9.5
+import { NuqsAdapter } from 'nuqs/adapters/react'
 // Tests: NuqsTestingAdapter from 'nuqs/adapters/testing'
 
 createRoot(root).render(
