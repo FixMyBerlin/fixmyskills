@@ -20,7 +20,7 @@ This skill covers review and merge decisions. Dependabot config (groups, schedul
 
 ```bash
 gh pr list --author app/dependabot --state open --json number,title,baseRefName,headRefName,labels
-gh pr view <number> --json title,body,baseRefName,mergeable,statusCheckRollup,labels
+gh pr view <number> --json title,body,baseRefName,mergeable,statusCheckRollup,labels   # per PR
 gh pr diff <number> --name-only
 
 # Open security alerts; an empty PR list does not mean nothing is open
@@ -58,7 +58,7 @@ Dependabot cannot open security PRs in Bun repos. GitHub files the alert under `
 
 1. Take package, directory and fixed version from the alert list.
 2. Direct dependency: set the fixed version in `package.json` and run `bun install` in that directory. Transitive (`bun why <package>`): bump the parent, or use AskUserQuestion before you add an `overrides` entry.
-3. Treat it as medium risk. There is no PR body, so read the advisory: `gh api repos/{owner}/{repo}/dependabot/alerts/<number>`.
+3. Treat it as at least medium risk. There is no PR body, so read the advisory: `gh api repos/{owner}/{repo}/dependabot/alerts/<number>`.
 4. Run the project check and commit via skill `clean-commits` as `Dev: Bump <package> to <version>`, with a body line saying it is a security fix. Push the way the repo normally takes changes.
 5. Confirm the alert list is empty and the next push has no failed `npm_and_yarn` run.
 
@@ -91,7 +91,7 @@ Use rebase merge, not squash: one commit per bump keeps bisect easy. After the m
 
 Close without merging when a major needs its own migration time, a group is too large for one pass, or upstream has a known regression (link the issue in a PR comment). Add a targeted `ignore` to `.github/dependabot.yml` and give the reason in a PR comment. Do not leave the PR open: it blocks the queue.
 
-## Out of scope
+## Limits
 
 - Refactor app code only when the bump requires it.
 - Do not change CI workflows to make a bad bump pass; flag it instead.
