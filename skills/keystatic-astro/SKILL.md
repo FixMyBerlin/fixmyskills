@@ -9,94 +9,65 @@ user-invocable: true
 
 # Keystatic + Astro
 
-Keystatic writes Git-tracked files; Astro reads them via the Content Layer (`getCollection`, `getEntry`, `render`). Do not use `createReader`.
+Keystatic writes Git-tracked files. Astro reads them through the Content Layer (`getCollection`, `getEntry`, `render`). Do not use Keystatic's `createReader`.
 
-Match `@astrojs/*` and `@keystatic/*` APIs to the versions in the project's `package.json` / lockfile.
+Match `@astrojs/*` and `@keystatic/*` APIs to the versions in the project's lockfile. Check the docs before guessing an API:
 
-**Official docs (check these before guessing APIs):**
+- Astro: use `search_astro_docs` from the [Astro Docs MCP server](https://mcp.docs.astro.build/) when it is enabled, else [docs.astro.build](https://docs.astro.build).
+- Keystatic: [keystatic.com/docs](https://keystatic.com/docs/introduction). It has no `llms.txt`; fetch the pages.
 
-|               | Docs                                                                                                                               | LLM / agent access                                                                                                                                                                                                         |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Keystatic** | [keystatic.com/docs](https://keystatic.com/docs/introduction) · [Astro integration](https://keystatic.com/docs/installation-astro) | No official `llms.txt` — fetch doc pages or search the docs site                                                                                                                                                           |
-| **Astro**     | [docs.astro.build](https://docs.astro.build)                                                                                       | **[Astro Docs MCP server](https://mcp.docs.astro.build/)** — use `search_astro_docs` when the MCP is enabled (preferred over static exports). Setup: [Building with AI](https://docs.astro.build/en/guides/build-with-ai/) |
+## Files
 
-Do not duplicate upstream Keystatic or Astro API reference in this skill.
+```
+astro.config.mjs                 # from examples/astro.config.example.mjs
+keystatic.config.ts              # storage, ui.navigation, GitHub repo, brand; imports every keystatic*Config
+src/content.config.ts            # export const collections = { ... } with every astro*Definition
+cms/
+├── {name}Keystatic.ts           # keystatic{Name}Config, basePath, shared enums
+├── {name}Astro.ts               # astro{Name}Definition: defineCollection + loader + Zod schema
+├── {name}Schema.ts              # Zod schema shared by an API response and the collection
+├── local{Name}Schema.ts         # local CMS variant of a remote schema (omit/transform fields)
+├── utils/loader.ts              # glob() helper used by every local collection
+└── components/
+    ├── mdxComponentsKeystatic.ts    # block registry for the CMS: mdxComponentsKeystatic('faqs')
+    ├── mdxComponentsAstro.astro     # block registry for the site: <Content components={...} />
+    ├── {Block}/
+    │   ├── keystatic.{Block}.config.ts  # block() schema + ContentView preview
+    │   ├── {Block}.astro                # site render
+    │   └── KeystaticPreview.tsx         # optional CMS image preview
+    └── keystaticComponents/         # custom Keystatic fields (map picker, color picker)
+```
 
-## When to apply
+Use `.ts` for schema files. Use `.tsx` only for files with JSX.
 
-- Adding or changing a Keystatic collection or singleton
-- Wiring `keystatic.config.*` or `src/content.config.ts`
-- Choosing content vs data vs JSON format, folder layout under `src/content/`
-- Adding MDX custom blocks or image handling
-- Fetching external data into Astro collections at build time
-- Splitting local CMS content from API-backed content
+## Environment
 
-## Config locations
+Copy [examples/astro.config.example.mjs](examples/astro.config.example.mjs) to `astro.config.mjs` and add the site's integrations. It loads `.env` with Vite's `loadEnv`, because Astro does not load `.env` into `astro.config.mjs`. Two flags switch the build:
 
-| Purpose                         | Typical path                    | Notes                                                                    |
-| ------------------------------- | ------------------------------- | ------------------------------------------------------------------------ |
-| Keystatic root                  | `keystatic.config.ts` or `.tsx` | Storage, UI nav, GitHub repo, brand — site values inline here            |
-| Astro content registry          | `src/content.config.ts`         | Exports `collections = { ... }` from all `*Astro*` definitions           |
-| Per-collection Keystatic schema | `cms/{name}Keystatic.ts`        | `collection()` / `singleton()`                                           |
-| Per-collection Astro schema     | `cms/{name}Astro.ts`            | `defineCollection()` + `loader` + Zod schema                             |
-| Astro integration               | `astro.config.mjs`              | Start from [astro.config.example.mjs](examples/astro.config.example.mjs) |
-| Glob loader helper              | `cms/utils/loader.ts`           | Wraps `glob()` from `astro/loaders`                                      |
+- `ASTRO_ENABLE_KEYSTATIC`: adds `keystatic()`. Keep it `false` for static production builds.
+- `ASTRO_USE_NETLIFY_ADAPTER`: adds the Netlify adapter for the CMS host. Its SSR functions need their own Bun install config: skill `tech-stack` → `references/bun-install.md#netlify-ssr-and-function-packaging`.
 
-Astro: [Content collections](https://docs.astro.build/en/guides/content-collections/) · Keystatic: [Configuration](https://keystatic.com/docs/configuration)
+Use `output: 'static'`; Astro 5 removed `'hybrid'`.
 
-### Astro config & environment
+Each deploy target has an env example:
 
-Copy [examples/astro.config.example.mjs](examples/astro.config.example.mjs) into the project root as `astro.config.mjs` and extend with site-specific integrations. It covers:
+- [`.env.example.local`](examples/.env.example.local): local dev; Keystatic `local`, Keystatic on.
+- [`.env.example.netlify`](examples/.env.example.netlify): CMS host; Keystatic `github`, adapter on.
+- [`.env.example.ionos`](examples/.env.example.ionos): static production build; Keystatic off, values for CI only.
 
-- `loadEnv` from Vite (`.env` is not auto-loaded into `astro.config.mjs`)
-- `output: 'static'` — Astro v5+ removed `hybrid`; static sites can still use on-demand routes with an adapter ([on-demand rendering](https://docs.astro.build/en/guides/on-demand-rendering/))
-- Conditional `keystatic()` via `ASTRO_ENABLE_KEYSTATIC` — off for static production CI builds
-- Netlify `adapter` via `ASTRO_USE_NETLIFY_ADAPTER` — SSR functions need their own Bun install config (skill `tech-stack` → `references/bun-install.md#netlify-ssr-and-function-packaging`)
-- `env.schema` for typed env vars used in config and client code
+Declare `KEYSTATIC_STORAGE_KIND` as `access: 'public'`, `context: 'client'` in `env.schema`, so `keystatic.config.*` can import it from `astro:env/client`.
 
-Pair with the matching `.env` example for each deploy target:
+## Paired files per collection
 
-| File                                                    | Use                                                          |
-| ------------------------------------------------------- | ------------------------------------------------------------ |
-| [`.env.example.local`](examples/.env.example.local)     | Local dev — Keystatic `local`, `ASTRO_ENABLE_KEYSTATIC=true` |
-| [`.env.example.netlify`](examples/.env.example.netlify) | CMS host — Keystatic `github`, adapter enabled               |
-| [`.env.example.ionos`](examples/.env.example.ionos)     | Static production build — Keystatic off, values for CI only  |
-
-`KEYSTATIC_STORAGE_KIND` must be `public` + `client` context in `env.schema` so `keystatic.config.*` can import it from `astro:env/client`.
-
-Astro: [Environment variables](https://docs.astro.build/en/guides/environment-variables/) · [On-demand rendering](https://docs.astro.build/en/guides/on-demand-rendering/) · [Keystatic & Astro](https://docs.astro.build/en/guides/cms/keystatic/) · [Configuring Astro](https://docs.astro.build/en/guides/configuring-astro/)
-
-## Dual-file pattern (required)
-
-Every Keystatic-managed collection gets **two paired files**:
-
-| File                 | Exports                                                           | Role                                                    |
-| -------------------- | ----------------------------------------------------------------- | ------------------------------------------------------- |
-| `{name}Keystatic.ts` | `keystatic{Name}Config`, `basePath` / `contentBase`, shared enums | Keystatic schema, paths, CMS labels                     |
-| `{name}Astro.ts`     | `astro{Name}Definition`                                           | Astro `defineCollection`, Zod schema, required `loader` |
-
-Register both in root configs:
-
-- `keystatic.config.*` → imports all `keystatic*Config`
-- `src/content.config.ts` → imports all `astro*Definition` into `export const collections`
-
-Every Astro collection needs a **`loader`** (typically `glob()` or `file()` from `astro/loaders`, or a custom async loader). Import `z` from `astro/zod`.
-
-**File naming:** camelCase suffix, `.ts` by default: `{name}Keystatic.ts`, `{name}Astro.ts`, `{name}Schema.ts` (e.g. `postsKeystatic.ts`, `postsAstro.ts`). Use `.tsx` only when the file contains JSX (custom field or preview components), not for plain schema files.
-
-**Export naming:**
-
-- Keystatic: `keystaticFaqsConfig`, `keystaticItemsConfig`
-- Astro: `astroFaqsDefinition`, `astroItemsDefinition`
-
-Export shared enums and paths from the Keystatic file; import them in Astro:
+Every Keystatic-managed collection has a `{name}Keystatic.ts` and a `{name}Astro.ts`. Export enums and paths from the Keystatic file and import them in the Astro file; never duplicate them. Import `z` from `astro/zod`.
 
 ```ts
-// faqsKeystatic.ts
+// cms/faqsKeystatic.ts
 export const categoryEnumAndOrder = ['Allgemein', 'Planung & Bau', ...] as const
 export const basePath = 'src/content/faqs'
+export const keystaticFaqsConfig = collection({ ... })
 
-// faqsAstro.ts
+// cms/faqsAstro.ts
 import { defineCollection } from 'astro:content'
 import { z } from 'astro/zod'
 import { basePath, categoryEnumAndOrder } from './faqsKeystatic'
@@ -108,176 +79,70 @@ export const astroFaqsDefinition = defineCollection({
 })
 ```
 
-Astro: [Defining build-time collections](https://docs.astro.build/en/guides/content-collections/#defining-build-time-content-collections) · Keystatic: [Collections](https://keystatic.com/docs/collections) · [Astro integration](https://keystatic.com/docs/installation-astro)
-
-## File splitting
-
-All collection and singleton definitions live in `cms/` at the project root.
-
-### Supporting files per concern
-
-| Concern                        | Location                                   | Pattern                                                                             |
-| ------------------------------ | ------------------------------------------ | ----------------------------------------------------------------------------------- |
-| Shared Zod (API + Astro)       | `{name}Schema.ts`                          | API response + collection validation                                                |
-| Local variant of remote schema | `local{Name}Schema.ts`                     | extends/omits/transforms the remote schema for CMS (e.g. `localCampaignsSchema.ts`) |
-| Glob loader helper             | `cms/utils/loader.ts`                      | reused by all local file collections                                                |
-| MDX block registry (CMS)       | `cms/components/mdxComponentsKeystatic.ts` | `mdxComponentsKeystatic('faqs')` per context                                        |
-| MDX block registry (site)      | `cms/components/mdxComponentsAstro.astro`  | passed to `<Content components={...} />`                                            |
-| Per-block files                | `cms/components/{Block}/`                  | `keystatic.{block}.config.ts`, `{Block}.astro`, optional `KeystaticPreview.tsx`     |
-| Custom Keystatic fields        | `cms/components/keystaticComponents/`      | e.g. map picker, color picker                                                       |
-
-### MDX blocks (three layers)
-
-```
-components/{Block}/
-├── keystatic.{Block}.config.ts   # block() schema + ContentView preview
-├── {Block}.astro                 # frontend render
-└── KeystaticPreview.tsx          # optional CMS image preview
-```
-
-Disable built-in MDX images everywhere: `fields.mdx({ options: { image: false } })`. Use custom `block()` components for images instead.
-
-Keystatic: [MDX field](https://keystatic.com/docs/fields/mdx) · [Content components](https://keystatic.com/docs/content-components) · Astro: [MDX integration](https://docs.astro.build/en/guides/integrations-guide/mdx/)
-
-## Content structure
-
-### Folder layout under `src/content/`
-
-Paths in Keystatic `path` must match on-disk layout. Collection key in `content.config.ts` is camelCase (e.g. `homepageFacts` → `src/content/homepageFacts/`).
-
-| Type                 | Keystatic                                        | Astro                                                               | Files                                    |
-| -------------------- | ------------------------------------------------ | ------------------------------------------------------------------- | ---------------------------------------- |
-| MDX collection       | `collection`, `format: { contentField: 'body' }` | `loader(basePath, 'mdx')`                                           | `*.mdx`                                  |
-| YAML data collection | `collection`, no contentField                    | `loader(..., 'yaml')`                                               | `*.yaml`                                 |
-| JSON data collection | `collection`, `format: { data: 'json' }`         | `loader(..., 'json')`                                               | `*.json`                                 |
-| Singleton            | `singleton`, one folder                          | registered in `collections`; access via `getEntry('name', 'index')` | `index.mdx`, `index.yaml`, or multi-file |
-
-### Singleton multi-file pattern
-
-One logical singleton can produce **multiple files** in one folder:
-
-```
-src/content/homepage/
-├── index.mdx              # frontmatter + bodyBeforeQuotes
-├── bodyAfterQuotes.mdx
-└── bodyAfterMilestones.mdx
-```
-
-Load each part separately: `getEntry('homepage', 'index')`, `getEntry('homepage', 'bodyaftermilestones')`.
-
-### Relationships
-
-Use `fields.relationship({ collection: 'otherCollection' })` in Keystatic. In Astro, relationship values resolve to **entry slugs**:
-
-```
-apiSyncedItems (JSON, fetch-to-disk)
-       ↑ relationship (externalId)
-items (MDX)
-       ↑ relationship (parent)
-itemDetails (MDX)
-```
-
-### CMS list ergonomics
-
-- `slugField` for slug-driven collections (`title`, `name`, `imageAlt`)
-- `columns: ['title', 'position', 'externalId']` for list view
-- `entryLayout: 'form'` on content-heavy singletons
-- `[READONLY]` labels for API-synced collections editable only via fetch
-
-Keystatic: [Collections](https://keystatic.com/docs/collections) · [Singletons](https://keystatic.com/docs/singletons) · [Relationship field](https://keystatic.com/docs/fields/relationship) · Astro: [Collection references](https://docs.astro.build/en/guides/content-collections/#defining-collection-references)
-
-## Astro integration
-
-### Loading content
-
-| API                                | Use for                                                             |
-| ---------------------------------- | ------------------------------------------------------------------- |
-| `getEntry(collection, id)`         | Singletons (`'index'`), multi-file singleton parts                  |
-| `getCollection(name)`              | All entries; sort/filter in page or component                       |
-| `getCollection(name, filter)`      | Filtered load                                                       |
-| `render(entry)`                    | MDX: `const { Content } = await render(entry)` from `astro:content` |
-| `getStaticPaths` + `getCollection` | Dynamic routes (`[slug].astro`)                                     |
-
-Pass shared MDX components on every render:
-
-```astro
-import { render } from 'astro:content'
-
-const { Content } = await render(entry)
-<Content components={mdxComponentsAstro} />
-```
-
-### Loaders
-
-Every collection declares `loader` in `defineCollection`. For on-disk Keystatic content, use `glob()` via the shared helper:
-
 ```ts
 // cms/utils/loader.ts
 import { glob } from 'astro/loaders'
 
 export const loader = (contentBase: string, format: 'mdx' | 'json' | 'yaml') => {
   const base = contentBase.startsWith('/') ? `.${contentBase}` : contentBase
-  return glob({ base, pattern: `**\/[^_]*.${format}` })
+  return glob({ base, pattern: `**\/[^_]*.${format}` }) // skips _-prefixed drafts and partials
 }
 ```
 
-Pattern excludes `_`-prefixed files (partials/drafts). For a single JSON/YAML file with many entries, use [`file()`](https://docs.astro.build/en/guides/content-collections/#the-file-loader) instead.
+For one JSON or YAML file with many entries, use Astro's `file()` loader instead.
 
-### Type generation
+To add a local collection:
 
-Run [`astro sync`](https://docs.astro.build/en/reference/cli-reference/#astro-sync) after schema changes → `.astro/content.d.ts`.
+1. Write `{name}Keystatic.ts` and `{name}Astro.ts` as above.
+2. Register them in `keystatic.config.*` (collections or singletons, plus `ui.navigation`) and in `src/content.config.ts`.
+3. Run `astro sync`.
 
-Astro: [Querying collections](https://docs.astro.build/en/guides/content-collections/#querying-build-time-collections) · [Rendering body content](https://docs.astro.build/en/guides/content-collections/#rendering-body-content) · [Generating routes](https://docs.astro.build/en/guides/content-collections/#generating-routes-from-content) · [`glob()` loader](https://docs.astro.build/en/guides/content-collections/#the-glob-loader) · [MDX components in content](https://docs.astro.build/en/guides/integrations-guide/mdx/#passing-components-to-mdx-content)
+## Content layout
 
-## Remote / fetched collections
+The Keystatic `path` must match the folder on disk. The collection key is camelCase: `homepageFacts` → `src/content/homepageFacts/`.
 
-Pick a pattern based on CMS visibility, API reliability at build time, and whether editors need a local override.
+| Type            | Keystatic                                        | Astro loader                   | Files                       |
+| --------------- | ------------------------------------------------ | ------------------------------ | --------------------------- |
+| MDX collection  | `collection`, `format: { contentField: 'body' }` | `loader(basePath, 'mdx')`      | `*.mdx`                     |
+| YAML collection | `collection`, no `contentField`                  | `loader(basePath, 'yaml')`     | `*.yaml`                    |
+| JSON collection | `collection`, `format: { data: 'json' }`         | `loader(basePath, 'json')`     | `*.json`                    |
+| Singleton       | `singleton`, one folder                          | read `getEntry(name, 'index')` | `index.mdx` or `index.yaml` |
 
-| Pattern                            | Keystatic?     | Disk cache?                  | When                                         |
-| ---------------------------------- | -------------- | ---------------------------- | -------------------------------------------- |
-| **A. In-memory fetch**             | No             | No                           | Pure API data, no editor workflow            |
-| **B. Fetch + JSON fallback**       | No             | Committed fallback file      | API unreliable; offline builds OK            |
-| **C. Fetch-to-disk + glob**        | Yes (readonly) | Written each build           | Editors reference slugs; data visible in CMS |
-| **D. Local mirror + remote merge** | Local only     | Local JSON in `src/content/` | Same page template for CMS and API sources   |
+A singleton can write several files into its folder. Load each part on its own:
 
-Remote collections register **only** in `src/content.config.ts`, not in `keystatic.config` — except pattern C, which adds a readonly Keystatic collection.
+```
+src/content/homepage/
+├── index.mdx                # frontmatter + bodyBeforeQuotes → getEntry('homepage', 'index')
+├── bodyAfterQuotes.mdx
+└── bodyAfterMilestones.mdx  # → getEntry('homepage', 'bodyaftermilestones')
+```
 
-For implementation details, decision flow, and merge patterns, see [remote-collections.md](references/remote-collections.md).
+`fields.relationship({ collection: 'other' })` stores the target's entry slug.
 
-Astro: [Custom build-time loaders](https://docs.astro.build/en/guides/content-collections/#custom-build-time-loaders) · [Content Loader API](https://docs.astro.build/en/reference/content-loader-reference/)
+CMS list settings:
 
-## Images
+- `slugField` on slug-driven collections (`title`, `name`, `imageAlt`).
+- `columns: ['title', 'position', 'externalId']` for the list view.
+- `entryLayout: 'form'` on content-heavy singletons.
+- `[READONLY]` in the labels of API-synced collections; only the fetch writes them.
 
-| Image type                      | Keystatic `directory`      | Astro                                                                                                                                         |
-| ------------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Content-colocated (hero, logos) | `src/content/{collection}` | `image()` in Zod → `Picture` from `astro:assets`                                                                                              |
-| MDX block images                | `src/assets/{context}/`    | `getImage()` + `import.meta.glob` ([Keystatic Astro images recipe](https://keystatic.com/docs/recipes/astro-images#content-component-images)) |
-| Public downloads                | `public/downloads/{path}/` | Direct URL, not fingerprinted                                                                                                                 |
+## MDX and images
 
-Astro: [Images in content collections](https://docs.astro.build/en/guides/images/#images-in-content-collections) · Keystatic: [Astro images recipe](https://keystatic.com/docs/recipes/astro-images#content-component-images)
+Turn off Keystatic's built-in MDX images on every MDX field: `fields.mdx({ options: { image: false } })`. Images in MDX are custom `block()` components. Pass the block registry on every render: `<Content components={mdxComponentsAstro} />`.
 
-## Checklist: add a new local collection
+- **Next to content** (hero, logos): Keystatic `directory: 'src/content/{collection}'`. In Astro, `image()` in the Zod schema → `Picture` from `astro:assets`.
+- **MDX block images**: `directory: 'src/assets/{context}/'`. In Astro, `getImage()` + `import.meta.glob` ([Keystatic recipe](https://keystatic.com/docs/recipes/astro-images#content-component-images)).
+- **Public downloads**: `public/downloads/{path}/`. Direct URL, not fingerprinted.
 
-1. Create `{name}Keystatic.ts` — export `basePath`, enums, `keystatic{Name}Config`
-2. Create `{name}Astro.ts` — import shared exports, `defineCollection` with `loader(basePath, format)` and Zod schema
-3. Register in `keystatic.config.*` (collections or singletons) and `src/content.config.ts`
-4. Add UI navigation entry in `keystatic.config.*` `ui.navigation`
-5. Create `src/content/{name}/` folder (or let Keystatic create on first save)
-6. Run `astro sync` and verify types
-7. Consume via `getCollection` / `getEntry` / `render` in pages
+## Remote collections
 
-## Checklist: add a remote collection
+API data loaded at build time. Register it in `src/content.config.ts` only, not in `keystatic.config` (except pattern C).
 
-1. Create Zod schema (`{name}Schema.ts`) — validate API response
-2. Create `{name}Astro.ts` with async `loader: async () => { fetch → parse → return entries }`
-3. Register in `src/content.config.ts` only
-4. Decide fail-fast vs fallback (see [remote-collections.md](references/remote-collections.md))
-5. If merging with local CMS data: share schema, merge in page via `[...local, ...remote]`
+| Pattern                           | In Keystatic | Use when                                        |
+| --------------------------------- | ------------ | ----------------------------------------------- |
+| **A. In-memory fetch**            | No           | Pure API data; CI can always reach the API      |
+| **B. Fetch + committed fallback** | No           | The API is unreliable; offline builds must work |
+| **C. Fetch-to-disk + glob**       | Readonly     | Editors reference the entries in Keystatic      |
+| **D. Local + remote merge**       | Local only   | One page template for CMS and API entries       |
 
-## Anti-patterns
-
-- Using `createReader` — use Astro Content Layer instead
-- Duplicating enums/paths between Keystatic and Astro files — export from `{name}Keystatic.ts`
-- Enabling `@keystatic/astro` in static production builds
-- Native MDX images when using custom blocks — always `options: { image: false }`
-- Adding remote-only collections to Keystatic unless editors need readonly visibility (pattern C)
+Code, decision flow and merge details: [references/remote-collections.md](references/remote-collections.md).
