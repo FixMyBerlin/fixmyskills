@@ -1,8 +1,8 @@
 ---
-name: close-worktree
+name: wrap-up
 description: >-
   Wrap up a worktree session: settle the chat, clean commits, review, docs, issue, land on develop
-  or main, clean up, archive. Use for "close worktree", "bring das auf develop", "land/merge on
+  or main, clean up, archive. Use for "wrap up", "close worktree", "bring das auf develop", "land/merge on
   develop" or "räum den worktree auf".
 user-invocable: true
 argument-hint: '[develop|main] [deploy] [review focus]'
@@ -90,7 +90,7 @@ important). Nothing to decide → skip.
   `git stash show --stat`. Offer commit the contents, drop, or keep and stop the close.
 - **Leftovers whose fate is unclear:** untracked files (see Step 7), a Docker volume that may hold
   unique data (see `references/runtime-cleanup.md`).
-- **Archive:** when the user did not type `/close-worktree` and did not ask to archive, ask whether
+- **Archive:** when the user did not type `/wrap-up` and did not ask to archive, ask whether
   to archive the session at the end.
 
 Never write to GitHub without a yes from this step or from the user's request.
@@ -146,7 +146,7 @@ git -C <base-checkout> merge --ff-only <branch>
   `git -C <base-checkout> merge --ff-only origin/<base>`, then rebase.
 - Resolve conflicts; never skip hooks. No fast-forward possible → stop, no merge commit.
 - Base checkout has uncommitted edits → set them aside around the fast-forward:
-  `git -C <base-checkout> stash push -u -m "close-worktree <branch> <timestamp>"`, note its SHA
+  `git -C <base-checkout> stash push -u -m "wrap-up <branch> <timestamp>"`, note its SHA
   from `git stash list --format='%H %gs'`, `stash apply <sha>` after, then drop the entry you find
   again by its message. A conflict on apply → stop and hand it to the user. Report those edits as
   still uncommitted.
@@ -229,9 +229,9 @@ Summary, terse, facts adapted:
 Continue in `<base-checkout>` on `<base>`.
 ```
 
-Then archive with `archive_session` (`session_id: "self"`, reason "close-worktree: `<branch>`
+Then archive with `archive_session` (`session_id: "self"`, reason "wrap-up: `<branch>`
 landed on `<base>`"), only when every step passed or was skipped for a reason, and the user typed
-`/close-worktree`, asked to archive, or said yes in Step 3. Anything stopped or open → do not
+`/wrap-up`, asked to archive, or said yes in Step 3. Anything stopped or open → do not
 archive; say what is left.
 
 ## Safety
