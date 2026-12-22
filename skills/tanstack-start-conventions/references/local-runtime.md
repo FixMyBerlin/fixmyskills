@@ -1,12 +1,12 @@
 # TanStack Start — Local runtime (Bun)
 
-Production FMC Start apps run the Nitro server on **Bun** (`preset: bun`). Local `dev` / `start` / `preview` must see the same runtime so SSR and server code do not silently diverge onto Node.
+FMC Start apps run the Nitro server on Bun in production (`preset: bun`). Local `dev` / `start` / `preview` use Bun too, so SSR and server code do not silently run on Node.
 
-**General Bun install / `bun --bun` / `.nvmrc`:** skill `tech-stack` → `references/bun-install.md`. This page is Start-only script shape.
+General Bun install, `bun --bun` and `.nvmrc`: skill `tech-stack` → `references/bun-install.md`.
 
 ## Scripts
 
-Force Bun when invoking Vite and when running the Nitro output (Vite’s shebang otherwise lands on Node):
+Force Bun for Vite and for the Nitro output; Vite's shebang would otherwise start Node:
 
 ```json
 {
@@ -19,8 +19,8 @@ Force Bun when invoking Vite and when running the Nitro output (Vite’s shebang
 }
 ```
 
-Monorepos that split Vite into a group step (tilda-geo): `dev:vite` uses `bun --bun vite dev …`; `preview` runs `.output/server/index.mjs` under Bun. Naming of `start` vs `preview` may differ per repo — the rule is the **Nitro server entry** runs with Bun.
+Monorepos that split Vite into a group step (tilda-geo): `dev:vite` uses `bun --bun vite dev …`; `preview` runs `.output/server/index.mjs` under Bun. Script names differ per repo; the rule is that the Nitro server entry runs with Bun.
 
 ## `.nvmrc` / Node still needed
 
-Prisma and Playwright spawn **Node**. Keep `.nvmrc` and document `nvm use` in the app README (TILDA wording: they spawn Node; `bun run dev` uses Bun). That does not replace `bun --bun` for Vite/Nitro.
+Prisma and Playwright spawn Node. Keep `.nvmrc` and document `nvm use` in the app README. Vite and Nitro still use `bun --bun`.

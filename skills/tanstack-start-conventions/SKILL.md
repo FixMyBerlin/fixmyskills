@@ -9,50 +9,34 @@ user-invocable: true
 
 # TanStack Start conventions
 
-Stack conventions for **TanStack Start** apps in this org. **Requires** skill `tanstack-router-conventions` (search params, pretty URLs, loaders + Query, form vs `useMutation`, typed Router TS, devtools) - do not duplicate it here. Pair with `tanstack-start-auth` for auth and session layout.
+Conventions for TanStack Start apps at FMC. Search params, pretty URLs, loaders with Query, form or `useMutation`, Router TypeScript and devtools are in skill `tanstack-router-conventions`; read it too. Auth and sessions are in skill `tanstack-start-auth`.
 
-## Which reference to read
+## References
 
-| Task                                                                                                          | File                                                                  |
-| ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Scaffold or refactor `app/src` folders, thin routes, Layout/Page naming, tests                                | [app-structure.md](references/app-structure.md)                       |
-| Split code between `.server.ts` / `.functions.ts`, import protection, `beforeLoad` vs `loader`, error logging | [client-server-boundaries.md](references/client-server-boundaries.md) |
-| Write `createServerFn`, validation, form submit, invalidation                                                 | [server-functions.md](references/server-functions.md)                 |
-| Loader or component hits DB/fs/secrets, client-nav bugs                                                       | [execution-model.md](references/execution-model.md)                   |
-| Set route `ssr`, debug SSR / hydration, Query dehydration                                                     | [selective-ssr.md](references/selective-ssr.md)                       |
-| API route under `routes/api/` (path params, search, POST body)                                                | [params-search-api-routes.md](references/params-search-api-routes.md) |
-| Experimental RSC (`renderServerComponent`, `createCompositeComponent`)                                        | [server-components.md](references/server-components.md)               |
-| `bun --bun` for Vite + Nitro scripts                                                                          | [local-runtime.md](references/local-runtime.md)                       |
+- [app-structure.md](references/app-structure.md): `app/src` folders, thin routes, Layout/Page naming, tests.
+- [client-server-boundaries.md](references/client-server-boundaries.md): `.server.ts` / `.functions.ts`, import protection, `beforeLoad` or `loader`, error logging.
+- [server-functions.md](references/server-functions.md): `createServerFn`, validation, form submit, invalidation.
+- [execution-model.md](references/execution-model.md): a loader or component touches DB, fs or secrets; bugs on client navigation.
+- [selective-ssr.md](references/selective-ssr.md): route `ssr`, SSR and hydration bugs, Query dehydration.
+- [params-search-api-routes.md](references/params-search-api-routes.md): API routes under `routes/api/` (path params, search, POST body).
+- [server-components.md](references/server-components.md): experimental RSC (`renderServerComponent`, `createCompositeComponent`).
+- [local-runtime.md](references/local-runtime.md): `bun --bun` for Vite and Nitro scripts.
 
-Auth flows: skill `tanstack-start-auth`.
+## Rules
 
-## Non-negotiable rules
-
-| Topic                 | Rule                                                                                                                                                         |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Server-only modules   | `*.server.ts` - never imported by routes/components (exceptions: `routes/api/` and handler-only routes without a component); use `createServerOnlyFn` inside |
-| Callable from client  | `*.functions.ts` with `createServerFn`; name exports `*Fn`                                                                                                   |
-| Public server fns     | `public*.functions.ts` - no global auth middleware; rate-limit/token checks in `.server.ts` (see `tanstack-start-auth`)                                      |
-| API route files       | No `server-only` import marker on the route file; server-only logic inside handlers or tree-shaken imports                                                   |
-| API search params     | No `validateSearch` on API routes; Zod `safeParse` in `GET` from `request.url`, return 400 JSON on failure                                                   |
-| SSR                   | Set `ssr` explicitly on every route; UI default `true`; handler-only API routes `false`; map-heavy UI `'data-only'`                                          |
-| Local Bun runtime     | Vite `dev` and Nitro `start`/`preview` use `bun --bun`                                                                                                       |
-| Router search / Query | Owned by `tanstack-router-conventions` (`parseSearch` / `stringifySearch`, loader + Query)                                                                   |
+- **Server-only modules:** `*.server.ts`. Routes and components never import them, except `routes/api/` files and handler-only routes without a component. Exported callables use `createServerOnlyFn`.
+- **Callable from the client:** `*.functions.ts` with `createServerFn`. Export names end in `Fn`.
+- **Public server functions:** `public*.functions.ts`, without global auth middleware. Rate limits and token checks live in `.server.ts` (skill `tanstack-start-auth`).
+- **API route files:** no `server-only` import marker. Server-only code runs inside handlers or comes from imports that tree-shaking removes from the client.
+- **API search params:** no `validateSearch` on API routes. Parse `request.url` with Zod `safeParse` in `GET` and return a 400 JSON on failure.
+- **SSR:** set `ssr` on every route. UI routes default to `true`, handler-only API routes use `false`, map-heavy UI uses `'data-only'`.
+- **Local Bun runtime:** Vite `dev` and Nitro `start` / `preview` run with `bun --bun`.
 
 ## Quick decisions
 
-- **`beforeLoad` vs `loader`:** redirects, auth, light context in `beforeLoad` (not middleware); data fetch / Query priming in `loader`. `beforeLoad` re-runs on every navigation, search-param changes included, so hot routes (map viewport, layer toggles) put redirect/auth/region in the `loader` and keep those params out of `loaderDeps`. Details: [client-server-boundaries.md](references/client-server-boundaries.md).
-- **Loader vs Query, form vs mutation:** follow `tanstack-router-conventions` -> `references/router-and-query.md` (`#client-mutations`). On Start, loaders and `mutationFn` call the `*Fn`; server I/O always goes through `createServerFn`.
-- **`ssr`:** map/canvas-heavy UI needing server auth/data -> `'data-only'`; handler-only API (`server.handlers`) -> `false`; fully client-first UI route -> `false` (rare).
-- **Server components:** opt-in experimental, not the default FMC data path.
+- **`beforeLoad` or `loader`:** redirects, auth and light context go in `beforeLoad` (not middleware); data and Query priming go in `loader`. `beforeLoad` runs again on every navigation, including search-param changes. Hot routes (map viewport, layer toggles) therefore resolve redirect, auth and region in the `loader` and keep those params out of `loaderDeps` ([client-server-boundaries.md](references/client-server-boundaries.md)).
+- **Loader or Query, form or mutation:** see skill `tanstack-router-conventions` → `references/router-and-query.md`. On Start, loaders and `mutationFn` call the `*Fn`; all server I/O goes through `createServerFn`.
+- **`ssr`:** map or canvas UI that needs server auth or data → `'data-only'`. Handler-only API (`server.handlers`) → `false`. Fully client-first UI route → `false` (rare).
+- **Server components:** experimental and opt-in; not the default data path.
 
-## Related skills
-
-| Topic                              | Skill                                                       |
-| ---------------------------------- | ----------------------------------------------------------- |
-| Router (required)                  | `tanstack-router-conventions`                               |
-| Auth / session                     | `tanstack-start-auth`                                       |
-| Bun install / nvm                  | `tech-stack` -> bun-install                                 |
-| Zustand                            | `zustand-state-management`                                  |
-| URL state without TanStack Router  | `nuqs`                                                      |
-| Leftover placement after refactors | `unslop-code` Phase 6 -> `references/component-location.md` |
+Related skills: `tanstack-router-conventions` (required), `tanstack-start-auth`, `tech-stack` → bun-install, `zustand-state-management`, `nuqs` (URL state without the router), `unslop-code` Phase 6 → `references/component-location.md` (file placement after refactors).
