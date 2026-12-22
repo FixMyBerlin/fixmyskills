@@ -1,19 +1,19 @@
 # TanStack Router: path params & search — UI routes
 
-Validation uses **Zod 4** everywhere in FMC TanStack Router apps (version: see the app's `package.json`). Typed `search` is available in `loaderDeps`, `beforeLoad`, `loader` and `Route.useSearch()`.
+FMC Router apps validate with Zod 4. Typed `search` is available in `loaderDeps`, `beforeLoad`, `loader` and `Route.useSearch()`.
 
 ## One schema per route
 
-Define each route's search schema **once**. Never duplicate search shapes as hand-written `type` aliases or `as { … }` casts.
+Define each route's search schema once. Write no hand-made `type` aliases or `as { … }` casts for search shapes.
 
-**Placement:** inline `const` in the route file when only that route uses it. When imported elsewhere (route `validateSearch` plus `navigate({ search })`, components, shared helpers), export it from `shared/<domain>/searchSchemas.ts` (or `shared/routing/` for cross-route helpers). Do **not** colocate non-route files under `routes/` (no `-` prefixed helpers).
+Placement: an inline `const` in the route file when only that route uses it. When other code imports it (`navigate({ search })`, components, shared helpers), export it from `shared/<domain>/searchSchemas.ts`, or `shared/routing/` for cross-route helpers. Keep non-route files out of `routes/` (no `-` prefixed helpers).
 
-- Route: `validateSearch: itemSearchSchema` (Zod 4 is Standard Schema; **no** `@tanstack/zod-adapter` / `zodValidator()`; no `(search) => schema.parse(search)` wrapper).
+- Route: `validateSearch: itemSearchSchema` (Zod 4 is a Standard Schema: no `@tanstack/zod-adapter` / `zodValidator()`, no `(search) => schema.parse(search)` wrapper).
 - Type: `type ItemSearch = z.infer<typeof itemSearchSchema>`, exported only when imported elsewhere.
 - Components: `Route.useSearch()` in the route file, `getRouteApi('/path').useSearch()` elsewhere, never `useSearch({ strict: false }) as …`.
-- Revalidate elsewhere with the **same schema object**: `itemSearchSchema.safeParse(raw)`; `z.flattenError()` for user-facing errors.
+- Revalidate elsewhere with the same schema object: `itemSearchSchema.safeParse(raw)`; `z.flattenError()` for user-facing errors.
 
-Always use `.default()` (so `<Link search>` does not need every key) plus `.catch(fallback)` (invalid values recover instead of erroring):
+Give every key `.default()`, so `<Link search>` needs no full object, and `.catch(fallback)`, so invalid values recover instead of throwing:
 
 ```ts
 const itemSearchSchema = z.object({

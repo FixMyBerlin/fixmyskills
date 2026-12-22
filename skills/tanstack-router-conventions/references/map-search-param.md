@@ -1,10 +1,10 @@
 # Map search param (`?map=zoom/lat/lng`)
 
-Canonical FMC viewport URL format from **tilda-geo** (`app/src/.../useQueryState/utils/mapParam.ts`). Use the same parse/serialize helpers on the route, in redirects, export links and tests. Map component wiring (`onMoveEnd`, `initialViewState`, MapProvider): skill `react-map-gl` (`map-url-state.md`).
+The FMC viewport URL format, from tilda-geo (`app/src/.../useQueryState/utils/mapParam.ts`). Map component wiring (`onMoveEnd`, `initialViewState`, MapProvider): skill `react-map-gl` (`map-url-state.md`).
 
 ## Format
 
-`?map=<zoom>/<lat>/<lng>`, example `?map=13/52.4989/13.4329`. Order is always zoom / lat / lng (not lon/lat). `/` is **part of the value**, not a path segment.
+`?map=<zoom>/<lat>/<lng>`, example `?map=13/52.4989/13.4329`. The order is always zoom / lat / lng. `/` is part of the value, not a path segment.
 
 | Part | Range    | Serialize precision                                  |
 | ---- | -------- | ---------------------------------------------------- |
@@ -42,9 +42,9 @@ export const serializeMapParam = ({ zoom, lat, lng }: MapParam) => {
 
 Fallback when missing/invalid (tilda Berlin default): `export const mapParamFallback = { lat: 52.5, lng: 13.4, zoom: 12.1 }`. Legacy / foreign shapes (`@52.8,13.6,12.5z`, bare strings) make `parseMapParam` return `null`.
 
-## Rounding (always on serialize)
+## Rounding
 
-Always round on **serialize**, not only on parse, so replace-state pans do not churn the URL with noise digits.
+Round on serialize, not only on parse. Otherwise every pan writes noise digits into the URL.
 
 ```ts
 const roundNumber = (number: number | string, precision?: number) => {
@@ -76,7 +76,7 @@ encodeURIComponent(serializeMapParam({ zoom, lat, lng }))
 serializeMapParam({ zoom, lat, lng })
 ```
 
-Wire the pretty `parseSearch` / `stringifySearch` in `router.tsx` ([router-search-serialization.md](router-search-serialization.md)); its `makeSearchPretty` decodes `%2F` -> `/`, otherwise the default stringify emits `%2F`.
+The default stringify emits `%2F`. The pretty `stringifySearch` in `router.tsx` decodes it to `/` ([router-search-serialization.md](router-search-serialization.md)).
 
 ## `validateSearch` + writes
 
@@ -99,7 +99,7 @@ export const Route = createFileRoute('/regionen/$regionSlug')({
 })
 ```
 
-Writes (viewport sync) use `replace: true`, never push history per pan frame. Prefer the route-local `updateSearch` wrapper ([router-search-serialization.md](router-search-serialization.md)); throttle pans with `@tanstack/react-pacer` (`react-map-gl` -> map-url-state).
+Viewport writes use `replace: true`, never a history push per pan. Write through the route-local `updateSearch` wrapper ([router-search-serialization.md](router-search-serialization.md)). Throttle pans with `@tanstack/react-pacer` (skill `react-map-gl` → `map-url-state.md`).
 
 ```ts
 void navigate({
@@ -113,6 +113,6 @@ void navigate({
 
 ## Reuse everywhere
 
-Same `parseMapParam` / `serializeMapParam` in: route `validateSearch` / `navigate`, server redirect builders (tilda `getRegionRedirectUrl` fills missing/invalid `map` from the region default), admin / QA export deep links, manual `URLSearchParams.get('map')` reads, tests (round-trip, reject `@lat,lng,z`). Register `map` in the app search-params registry when redirects normalize URLs.
+Use the same `parseMapParam` / `serializeMapParam` in: route `validateSearch` / `navigate`, server redirect builders (tilda `getRegionRedirectUrl` fills missing/invalid `map` from the region default), admin / QA export deep links, manual `URLSearchParams.get('map')` reads, tests (round-trip, reject `@lat,lng,z`). Register `map` in the app search-params registry when redirects normalize URLs.
 
 Start apps with server redirects/auth on hot map routes: do that work in the `loader` (not `beforeLoad`) — `tanstack-start-conventions` (client-server-boundaries).

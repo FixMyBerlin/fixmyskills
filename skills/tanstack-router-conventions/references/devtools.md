@@ -1,6 +1,6 @@
 # TanStack devtools panel (Query, Router, Form)
 
-**Canonical FMC pattern** for the unified TanStack debug panel (Vite SPA or TanStack Start). Reference: [trassenscout `TanStackAppDevtools.tsx`](https://github.com/FixMyBerlin/trassenscout/blob/main/src/components/shared/devtools/TanStackAppDevtools.tsx). Docs: [TanStack Devtools](https://tanstack.com/devtools/latest).
+The FMC setup for the unified TanStack debug panel, in a Vite SPA or TanStack Start. Reference: [trassenscout `TanStackAppDevtools.tsx`](https://github.com/FixMyBerlin/trassenscout/blob/main/src/components/shared/devtools/TanStackAppDevtools.tsx). Docs: [TanStack Devtools](https://tanstack.com/devtools/latest).
 
 ## Packages (devDependencies)
 
@@ -8,7 +8,7 @@
 
 ## Vite plugin
 
-Add `@tanstack/devtools-vite` **first** in `plugins`. It strips `<TanStackDevtools>` and its panel imports from production builds.
+Add `@tanstack/devtools-vite` first in `plugins`. It strips `<TanStackDevtools>` and its panel imports from production builds.
 
 ```ts
 import { devtools } from '@tanstack/devtools-vite'
@@ -28,7 +28,7 @@ Skip the `injectSource.ignore` block when the app has no `react-map-gl` `Source`
 
 ## Component (`components/shared/devtools/TanStackAppDevtools.tsx`)
 
-Dedicated component, mounted once from the root layout inside `QueryClientProvider` (`<TanStackAppDevtools />`). Do not inline `<TanStackDevtools>` in the layout file.
+Mount `<TanStackAppDevtools />` once in the root layout, inside `QueryClientProvider`. Keep `<TanStackDevtools>` in this component, not in the layout file.
 
 ```tsx
 import { TanStackDevtools } from '@tanstack/react-devtools'
@@ -57,13 +57,11 @@ export function TanStackAppDevtools() {
 }
 ```
 
-`<ClientOnly>` is fine without SSR; on Start it avoids rendering the overlay during SSR.
-
 ## Rules
 
-- Wrap in `<ClientOnly fallback={null}>`; no `import.meta.env.DEV` guard (the Vite plugin strips prod).
-- Reference panels **inline** in `plugins`; local wrapper components (e.g. `useRouter()` wrappers) stop the strip plugin from removing their imports.
+- Wrap in `<ClientOnly fallback={null}>`, so Start does not render the overlay during SSR. Add no `import.meta.env.DEV` guard; the Vite plugin strips production.
+- Reference panels inline in `plugins`. The strip plugin cannot remove imports used by local wrapper components (e.g. `useRouter()` wrappers).
 - Use `ReactQueryDevtoolsPanel` inside the unified panel, not a standalone `<ReactQueryDevtools />`.
 - Use `TanStackRouterDevtoolsPanel` without passing `router`; it resolves it from context.
 
-Migrating older layouts: extract this component, switch to `ReactQueryDevtoolsPanel`, add `<ClientOnly>`, drop DEV guards, put `devtools()` first in the Vite plugins.
+To convert an existing layout: extract this component, switch to `ReactQueryDevtoolsPanel`, add `<ClientOnly>`, drop DEV guards, put `devtools()` first in the Vite plugins.
