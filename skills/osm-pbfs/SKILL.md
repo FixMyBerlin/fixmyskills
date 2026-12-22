@@ -27,7 +27,7 @@ In a project, also run `grep -s OSM_PBFS_DIR .env.example .env`. If
 
 1. Analyse OSM data from a PBF (osmium, pyosmium, osm2pgsql), not with Overpass
    Turbo or postpass: a local extract is complete, reproducible and has no
-   rate limits or timeouts.
+   rate limits or timeouts. A lookup of single elements by ID may use the OSM API.
 2. Symlink a PBF from the cache into a repo; do not copy it.
 3. Download an extract only when the cache lacks it or it is too old for the
    task (see below). Download into the cache, then symlink.
@@ -50,7 +50,8 @@ osmium fileinfo --no-progress -g header.option.osmosis_replication_timestamp "$P
 ```
 
 - Up to about a week old and inside Germany: update it in place to the latest
-  minute. Needs `osmium` and `uv`.
+  minute. Needs `osmium` and `uv`. It takes minutes (Berlin, 2.5 days old: about
+  2 minutes), so set a Bash timeout of 10 minutes.
 
   ```bash
   bun ${CLAUDE_SKILL_DIR}/scripts/update-to-minute.ts berlin # or brandenburg, germany, …
