@@ -37,7 +37,7 @@ A commit holds one change: what a reader would sum up in one `<Topic>: <Desc>` l
 
   ```bash
   git diff <file> > /tmp/part.patch   # edit the patch down to one change's hunks
-  git apply --cached /tmp/part.patch
+  git apply --cached --recount /tmp/part.patch
   ```
 
 - The Desc needs an "and" between two unrelated outcomes → split. A commit that breaks the build or makes no sense without the next one → merge the two.
