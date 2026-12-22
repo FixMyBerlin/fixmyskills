@@ -31,7 +31,7 @@ For library docs, load only the entry of [references/llm-resources.md](reference
 ## Runtime and build
 
 - **Runtime and package manager:** [Bun](https://bun.sh) ≥ 1.3.14, one exact version pinned in `.bun-version`, with the global store, `bun --bun` for Vite, and `.nvmrc` for Prisma and Playwright. Pinning, Docker and Netlify installs: [references/bun-install.md](references/bun-install.md).
-- **Build:** latest Vite (8+).
+- **Build:** latest Vite.
 - **Lint and format:** oxlint and oxfmt with fix flags. Templates: [examples/oxfmt.config.mjs](examples/oxfmt.config.mjs), [examples/oxlint.config.mjs](examples/oxlint.config.mjs); setup and per-project tuning: [references/oxc-config.md](references/oxc-config.md). Key settings:
   - class, import and `package.json` sorting
   - `printWidth` 100, no semicolons, single quotes
