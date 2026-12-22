@@ -9,45 +9,26 @@ argument-hint: '[project name]'
 
 # New FMC project setup
 
-Orchestration only. Read sibling skills for how-to; this skill defines **order**, **plan defaults**, and **two commits**. fixmyskills are installed globally (see the repo README), not per project — do not install skills into the new repo.
+This skill sets the order, the plan defaults and the two commits. The how-to lives in the linked skills. Skills are installed globally (see the repo README), so install none into the new repo.
 
 ## Plan
 
-Ask: project name, copyright holder, app type (**TanStack Start** default, or **TanStack Router SPA**), **maps?**
+Ask for: project name, copyright holder, app type (TanStack Start by default, or TanStack Router SPA), and whether it has maps.
 
-Present the checklist below; confirm all **ask** items before executing.
+Present this plan and confirm every **ask** item before you start:
 
-| Action    | Meaning                                 |
-| --------- | --------------------------------------- |
-| `default` | Do unless the user overrides            |
-| `ask`     | Confirm with the user first             |
-| `skip`    | Omit unless the user asks               |
-| `report`  | Summary only — do not install or commit |
-
-**Repo & license**
-
-- `git init` — **default** when no `.git`; **skip** when repo exists
-- AGPL-3.0 `LICENSE.md` — **default**; **ask** copyright holder if unknown (README only)
-
-**Dev tooling — default:** skill `tech-stack` (**skip** empty meta-repo). **Ask/report:** CI now or later; MCP → **report** user-scope `claude mcp add --scope user` only; `touch-ipad-review` / `unslop-code` → **report** on-demand.
+- `git init`: **do** when there is no `.git`; **skip** when the repo exists.
+- AGPL-3.0 `LICENSE.md`: **do**. **Ask** for the copyright holder if unknown; it goes in the README only.
+- Dev tooling via skill `tech-stack`: **do**; **skip** for an empty meta-repo.
+- CI: **ask** whether to add it now or later.
+- MCP: **report only**. It is user-scope (`claude mcp add --scope user`); do not install it.
+- Skills `touch-ipad-review` and `unslop-code`: **report only**, as on-demand tools.
 
 ## Run order
 
-```
-- [ ] Plan confirmed
-- [ ] git init (if needed)
-- [ ] License → clean-commits commit 1
-- [ ] Dev tooling → clean-commits commit 2
-- [ ] Summary
-```
+1. `test -d .git || git init`
+2. License: copy the AGPL-3.0 text verbatim from [tilda-geo LICENSE.md](https://github.com/FixMyBerlin/tilda-geo/blob/develop/LICENSE.md) and link it from the README. Commit 1 via skill `clean-commits`. There is no `package.json` yet, so skip `bun run check` and use only the message format.
+3. Dev tooling: bunfig, oxc, dependabot, tsconfig, and vscode once `package.json` exists (skill `tech-stack`). Commit 2 via skill `clean-commits`.
+4. Summary: skipped items, follow-ups, and the two commit SHAs.
 
-| Step        | Do                                                                                                                             | Skill                            |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
-| Git         | `test -d .git \|\| git init`                                                                                                   | —                                |
-| License     | Verbatim AGPL-3.0 as [tilda-geo LICENSE.md](https://github.com/FixMyBerlin/tilda-geo/blob/develop/LICENSE.md); README links it | **clean-commits** → commit **1** |
-| Dev tooling | bunfig, oxc, dependabot, tsconfig, vscode when `package.json` exists                                                           | **tech-stack** → commit **2**    |
-| Each commit | Separate commit; never batch                                                                                                   | **clean-commits**                |
-
-Commit 1 happens before `package.json` exists, so there is no `check` script yet: use clean-commits's commit message format only and skip the check.
-
-End with summary: skipped items, follow-ups, two commit SHAs.
+Keep the two commits separate.
