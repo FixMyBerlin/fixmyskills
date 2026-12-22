@@ -99,6 +99,12 @@ Collect what is not settled:
 'TODO|FIXME|\?\?\?'`).
 - Choices the work left open between options.
 
+Then check which decisions this session already weighed between options (method, threshold, data
+source, model, a hard-to-reverse design) and whether each is written down. When the project's
+`CLAUDE.md` names skill `decision-log`, compare with `docs/decisions/` and recommend recording
+each missing one with that skill. Without it, recommend where the project keeps decisions, or
+setting up `decision-log` when several such decisions came up.
+
 ## Step 6: Report
 
 Plain words, readable in 15 seconds; no commit-by-commit play-by-play:
