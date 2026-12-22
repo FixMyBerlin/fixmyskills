@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Turn on skill decision-log: add the line to CLAUDE.md and create the empty index.
-# Usage, from anywhere in the repo: setup.sh [module-folder]
+# Usage: setup.sh [module-folder]. Works in the current folder, or in the given
+# module folder (relative to the current folder). Run from the repo root for the whole repo.
 set -euo pipefail
 
 cd "${1:-.}"

@@ -11,13 +11,15 @@ user-invocable: true
 
 Commit messages (skill `clean-commits`) say what changed, not which options we
 weighed and why one won. In data science projects that is what we need months
-later. So every such decision gets a file in `docs/decisions/`, one per topic.
+later. So every such decision gets a file in `docs/decisions/`, one per topic,
+named `NNNN-topic.md` with the next free number (`0002-gap-detection.md`).
 
 The skill applies only where the project's `CLAUDE.md` names it. To set a
-project up, run `bash <this skill's folder>/scripts/setup.sh [module-folder]`
-from the repo root. It adds the line to `CLAUDE.md` and creates the empty
-index. Pass a module folder (e.g. `planning-worker/flaechenfinder`) to scope
-the line and the folders to that module.
+project up, run `bash ${CLAUDE_SKILL_DIR}/scripts/setup.sh [module-folder]`.
+It adds the line to `CLAUDE.md` and creates the empty index, in the folder
+you run it from (the repo root for the whole repo). Pass a module folder
+(e.g. `planning-worker/flaechenfinder`, relative to the current folder) to
+scope the line and the folders to that module.
 
 ## What to record
 
@@ -46,7 +48,8 @@ dated line under History: what changed, why, which commit. The file then reads
 as today's decision, and its history needs no `git log`.
 
 A topic that no longer exists (the feature was removed) gets
-`Status: obsolete` and one line why.
+`Status: obsolete` and one line why, on the `Decided:` line at the top of the
+file (`Decided: 2026-11-20 · Status: obsolete (feature removed)`).
 
 ## Index
 
