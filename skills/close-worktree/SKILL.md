@@ -1,47 +1,45 @@
 ---
 name: close-worktree
 description: >-
-  Close a git worktree session: ensure a clean tree (via finish-work if dirty),
-  review branch-related stashes, preserve keepable untracked files onto develop,
-  rebase the feature branch onto develop and fast-forward develop, clean up the
-  worktree's own dev server and Docker stack, then remove the worktree and local
-  branch. Use when closing a worktree, landing a feature
-  branch into develop, cleaning up after a worktree session, or finishing a
-  parallel worktree.
-disable-model-invocation: true
+  Wrap up a worktree session: settle the chat, clean commits, review, docs, issue, land on develop
+  or main, clean up, archive. Use for "close worktree", "bring das auf develop", "land/merge on
+  develop" or "räum den worktree auf".
+user-invocable: true
+argument-hint: '[develop|main] [deploy] [review focus]'
 ---
 
 # Close worktree
 
-Land the current worktree's feature branch onto `develop`, then delete the
-worktree and local branch. Run this from the worktree you want to close.
+Finish a Claude Code desktop session that works in a linked worktree: settle the chat, clean the
+commits, review what is not reviewed yet, check docs and issues, land the branch on the base
+branch, clean up, and archive the session. Run it from the worktree you want to close.
 
-Default integration branch: **`develop`**. If the user names another base
-(`main`, etc.), use that instead.
+Each step decides whether it applies. Skip what does not, and name skipped steps in the summary in
+a few words.
 
-This is not skill `finish-work`. Finish-work only checks and
-commits in the current tree. Close-worktree owns the worktree lifecycle and
-**calls finish-work** when the tree is dirty.
+This skill lands by rebase and fast-forward from the worktree. Work that should land through a
+pull request follows a different workflow and does not use it.
 
-Never `cd` between worktrees — use `git -C <path>` so each command clearly
-targets one worktree.
+Use `git -C <path>` instead of `cd` between worktrees. No push unless the user asked for it. Stop
+on any stop condition and say why.
 
 ## Checklist
 
 ```
-- [ ] Step 1: Resolve context (linked worktree, feature branch, develop checkout)
-- [ ] Step 2: Clean working tree (finish-work if dirty → abort for review)
-- [ ] Step 3: Review stashes related to this branch (stop if any)
-- [ ] Step 4: Preserve keepable untracked files onto develop
-- [ ] Step 5: Rebase onto develop, fast-forward develop
-- [ ] Step 6: Stop and remove the worktree's own runtime (dev server, Docker stack)
-- [ ] Step 7: Remove worktree + delete local feature branch (or "When the worktree stays")
-- [ ] Step 8: Summarize and point user at the develop checkout
+- [ ] Step 1: Context
+- [ ] Step 2: Chat settled
+- [ ] Step 3: Questions up front
+- [ ] Step 4: Commits (skill clean-commits)
+- [ ] Step 5: Review
+- [ ] Step 6: Docs
+- [ ] Step 7: Land on the base branch
+- [ ] Step 8: Push and watch Actions (only on request)
+- [ ] Step 9: Issue and PR (only what Step 3 approved)
+- [ ] Step 10: Runtime, branch, folders
+- [ ] Step 11: Summary, then archive
 ```
 
-Abort on any stop condition below. Do not push unless the user explicitly asks.
-
-## Step 1: Resolve context
+## Step 1: Context
 
 In parallel:
 
@@ -53,252 +51,198 @@ git worktree list
 git stash list
 ```
 
-| Item             | How                                                                                                                                      |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Linked worktree? | `--git-dir` differs from `--git-common-dir`. If they are equal you are in the primary checkout — **stop**, there is no worktree to close |
-| Worktree path    | `git rev-parse --show-toplevel`                                                                                                          |
-| Feature branch   | `git branch --show-current` (detached HEAD → stop and ask)                                                                               |
-| Develop checkout | Path from `git worktree list` whose branch is `develop` (or the named base)                                                              |
-| Commits to land  | `git rev-list --count develop..<feature-branch>` — zero means nothing to land, ask before cleanup                                        |
+- **Linked worktree:** `--git-dir` differs from `--git-common-dir`. Equal → primary checkout,
+  stop.
+- **Base branch:** the one the user named; else `develop` if it exists; else `main`. The base
+  checkout is the path in `git worktree list` with that branch; none → stop.
+- **Stop** on detached HEAD, when the current branch is the base, or during a rebase, merge or
+  cherry-pick.
+- `git rev-list --count <base>..HEAD` is zero and the tree is clean → nothing to land: still run
+  Steps 2 and 3, skip Steps 4 to 9.
+- Note an upstream (`git rev-parse --abbrev-ref @{upstream}`) and an open PR
+  (`gh pr list --head <branch> --state open`) for Step 3.
 
-Stop conditions: current branch **is** the base branch; base branch not checked
-out in any worktree; `git status` reports an in-progress rebase, merge, or
-cherry-pick.
+## Step 2: Chat settled
 
-**Upstream / PR guard:** if the feature branch has an upstream
-(`git rev-parse --abbrev-ref <feature>@{upstream}`) or an open PR
-(`gh pr list --head <feature-branch>`), stop and ask. Landing locally would
-bypass review — the user may want the PR merged instead.
+Read back over this session. Look for questions to the user that got no answer, steps you said you
+would verify and did not, follow-ups you promised, and side sessions still working
+(`list_sessions` with `linked: true`). If anything is open, stop: list it and ask whether to finish
+it first or close anyway.
 
-## Step 2: Clean working tree
+## Step 3: Questions up front
 
-If there are staged, unstaged, or other tracked dirty changes:
+The user should not have to come back to this session halfway through. Collect every decision the
+close needs and ask them in one ask-question call (at most four questions; merge or drop the least
+important). Nothing to decide → skip.
 
-1. Run skill `finish-work` (check + commit).
-2. **Abort** after finish-work so the user can review the new commit(s).
-3. Resume close-worktree only when the user asks again.
+- **Pushed branch:** the branch has an upstream → landing rewrites its pushed commits. Offer "land
+  anyway, delete the remote branch", "land anyway, keep it", or stop.
+- **Open PR** for the branch: close it after landing with a comment that it landed by rebase, or
+  leave it.
+- **Issue:** look for a related issue: `Ping` lines and issue links in commits and chat, the branch
+  name, `gh issue list --search "<topic>"` in this repo and in `FixMyBerlin/private-issues`. Read
+  it with `gh issue view <n> --comments`. When its body or a recent comment already gives the
+  current status, there is nothing to write. Otherwise offer a status comment (give its gist) or
+  none. No issue → offer to create one in `FixMyBerlin/private-issues`, or none.
+- **Push and watch:** only when the user has not said yet and the repo has workflows that run on a
+  push to the base (`.github/workflows`).
+- **Stashes** of this branch: stashes are repo-wide, so attribute each via `WIP on <branch>:` and
+  `git stash show --stat`. Offer commit the contents, drop, or keep and stop the close.
+- **Leftovers whose fate is unclear:** untracked files (see Step 7), a Docker volume that may hold
+  unique data (see `references/runtime-cleanup.md`).
+- **Archive:** when the user did not type `/close-worktree` and did not ask to archive, ask whether
+  to archive the session at the end.
 
-Untracked files alone do not force finish-work — handle them in Step 4.
+Never write to GitHub without a yes from this step or from the user's request.
 
-## Step 3: Review stashes
+## Step 4: Commits
 
-Stashes are **repo-global**, not per-worktree: `git stash list` in this worktree
-also shows develop's and other worktrees' stashes. Never drop one you have not
-attributed.
+Run skill `clean-commits`: it commits a dirty tree and tidies unpushed commits (groups, fixups,
+messages). On a branch with an upstream, use `@{upstream}` as the autosquash base so pushed commits
+stay as they are. Then go on; the review in Step 5 replaces a stop for reading the commits.
 
-Attribute each entry to this feature branch via the `WIP on <branch>:` message
-and `git stash show --stat stash@{n}`.
+## Step 5: Review
 
-If any related stash exists:
+Find in this chat the last review (a `/code-review` run or a review subagent) and what it covered.
+Review only what came after it, or `<base>..HEAD` when there was none. Step 4 may have squashed
+reviewed commits: match them by content (`git range-diff`), not by SHA.
 
-1. **Stop.** Show each candidate (index, message, changed files).
-2. Ask whether to **commit the contents**, **drop**, or **keep and abort**.
-3. Do not continue until the user decides.
+Skip when nothing new came in or the change is trivial (copy, a config line, docs only), and say
+so. The user may also say whether to review and what to focus on.
 
-Deleting the branch first makes a related stash hard to apply later — that is
-why this step blocks.
+Reviewer model and effort follow the "Code review" section of the model policy
+(`~/.claude/rules/model-policy.md`). Use `/code-review high` for algorithms, data processing,
+geometry, auth or migrations, and pass the user's focus in words. Fix confirmed findings, fold the
+fixes into their commits with `clean-commits`, and name what you left unfixed.
 
-Unrelated stashes: leave them alone; mention in the summary only if they were
-temporarily used around the land.
+## Step 6: Docs
 
-## Step 4: Preserve keepable untracked files
+Check `<base>..HEAD` against the repo's docs:
 
-Inventory local-only files in the worktree:
+- A decision this session weighed between options (algorithm, threshold, data source, design) →
+  record it with skill `decision-log` when the project's `CLAUDE.md` opts in, else where the
+  project keeps decisions.
+- A hand-kept `CHANGELOG` → add the entry. Generated changelogs (skill `user-changelog`) stay.
+- README and docs that describe the changed behaviour → still true? They state the current
+  decision and its reason, not its history.
 
-```bash
-git status --porcelain -u            # untracked
-git status --porcelain -u --ignored  # plus ignored (env, caches)
-```
+Commit doc changes with `clean-commits`.
 
-**Usually keep** (copy into the develop checkout, same relative path when
-sensible):
+## Step 7: Land on the base branch
 
-- Claude Code / agent plan `.md` files that live only in this worktree
-- Other session notes the user still wants on develop
+**Untracked files** (`git status --porcelain -u`, plus `--ignored`): copy what is worth keeping
+(plan or note `.md` files the user still wants) into the base checkout at the same path. Plans
+under `~/.claude/plans/` need no copy. Never copy env files, secrets, worktree-only stack config,
+`node_modules`, builds or caches.
 
-**Usually leave / discard** (do not copy):
-
-- Worktree-specific env (`.env.local`, Docker stack overrides)
-- `node_modules`, build artifacts, caches
-- Secrets
-
-Plans already under `~/.claude/plans/` need no move — note that in the summary.
-
-Copy keepable files into the develop checkout before deleting this worktree, and
-ask when ownership is unclear. If Step 5's fast-forward then refuses because an
-untracked file would be overwritten, move the copy aside and re-land it after.
-
-## Step 5: Rebase onto develop and move commits
-
-Rebase onto the **local** `develop` ref — that is the ref being fast-forwarded
-next, so the two stay consistent:
-
-```bash
-git rebase develop
-```
-
-Only when the user wants remote commits included: fetch, fast-forward develop in
-its own worktree first, then rebase.
-
-```bash
-git fetch origin develop
-git -C <develop-checkout> merge --ff-only origin/develop
-git rebase develop
-```
-
-Resolve conflicts; do not skip hooks.
-
-Then fast-forward develop **in its own worktree** — `git checkout develop` here
-would fail, since develop is checked out elsewhere:
+**Rebase onto the local base, then fast-forward the base in its own worktree:**
 
 ```bash
-git -C <develop-checkout> branch --show-current   # expect: develop
-git -C <develop-checkout> merge --ff-only <feature-branch>
+git rebase <base>
+git -C <base-checkout> merge --ff-only <branch>
 ```
 
-If fast-forward is not possible, stop and report — do not create a merge commit
-unless the user asks.
+- When Step 8 will push, take the remote in first: `git fetch origin <base>` and
+  `git -C <base-checkout> merge --ff-only origin/<base>`, then rebase.
+- Resolve conflicts; never skip hooks. No fast-forward possible → stop, no merge commit.
+- Base checkout has uncommitted edits → set them aside around the fast-forward:
+  `git -C <base-checkout> stash push -u -m "close-worktree <branch> <timestamp>"`, note its SHA
+  from `git stash list --format='%H %gs'`, `stash apply <sha>` after, then drop the entry you find
+  again by its message. A conflict on apply → stop and hand it to the user. Report those edits as
+  still uncommitted.
+- A fast-forward that refuses because an untracked file would be overwritten → move the copy aside
+  and re-land it after.
 
-Do not push `develop` unless asked.
+## Step 8: Push and watch Actions
 
-If develop has unrelated local edits, stash them there around the FF and restore
-after; report them as still uncommitted:
+Only when the user asked ("push and monitor actions", "push to staging") or said yes in Step 3.
 
 ```bash
-git -C <develop-checkout> stash push -m "close-worktree: pre-land WIP"
-git -C <develop-checkout> stash pop
+git -C <base-checkout> push origin <base>
+gh run list --branch <base> --limit 5
+gh run watch <run-id> --exit-status
 ```
 
-If the pop conflicts, stop and hand it to the user.
+Watch every run the push started, the deploy included, in the background. A failure → read
+`gh run view <run-id> --log-failed`, report it and stop; fix only after the user agrees. How a
+push reaches staging is project-specific: follow its `CLAUDE.md`, ask when unclear.
 
-## Step 6: Worktree runtime (dev server, Docker stack)
+## Step 9: Issue and PR
 
-A worktree often has its own dev server and its own Docker Compose project
-(containers, network, database volume). Removing the folder does not stop or
-delete them — they keep ports and disk space until someone cleans them up.
+Only what Step 3 approved. Every text starts with the attribution line of the user's GitHub rule;
+pass it with `--body-file` or a quoted heredoc so line breaks survive.
 
-Do this **before** Step 7: the stack id usually lives in a worktree-only file
-(`.env.local`, compose override) that is gone once the worktree is removed.
+- **Issue comment:** what landed (base, short SHA, pushed or local only) and what is left.
+- **New issue** in `FixMyBerlin/private-issues`: the problem, what landed, what is left.
+- **PR:** close it with `gh pr close <n> --comment` saying it landed by rebase onto `<base>` at
+  `<sha>`, only once the base is pushed. Base not pushed → leave the PR open and say so.
+- **Remote branch:** delete it (`git push origin --delete <branch>`) only when Step 3 said so.
 
-1. **Find what belongs to this worktree only.** Read the stack / compose project
-   name from the worktree's env, then list its resources:
+## Step 10: Runtime, branch, folders
 
-   ```bash
-   docker ps -a --format '{{.Names}}\t{{.Status}}' | grep <stack-id>
-   docker volume ls --format '{{.Name}}' | grep <stack-id>
-   docker network ls --format '{{.Name}}' | grep <stack-id>
-   ```
+**Runtime:** stop and remove the dev server and Docker stack this worktree started, before the
+branch and worktree go: see `references/runtime-cleanup.md`.
 
-   Also note a dev server started from this worktree (its port, who started it).
-
-2. **Never touch a stack this worktree only attached to** (the develop stack, or
-   another worktree's). Shared stacks stay as they are.
-
-3. **Decide whether anything would be lost:**
-
-   | Volume content                                                                                                                            | Action                                                        |
-   | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-   | Reproducible: seeded, or copied from another stack, nothing created in it that exists only there                                          | Remove without asking                                         |
-   | Possibly unique: hand-entered data, long processing or import results, diff/reference tables, anything the user may still want to look at | **Ask first** with the ask-question tool, then remove or keep |
-   | Unknown origin (you did not create the stack and cannot tell)                                                                             | Treat as possibly unique — ask                                |
-
-   When asking, name the stack, the volume size, and what would be lost; offer
-   "remove", "keep the volume, remove containers", and "keep everything".
-
-4. **Remove** (only this stack's names — no `docker system prune`, no
-   `docker volume prune`):
-
-   ```bash
-   # stop the worktree's dev server first (the tool or terminal that started it)
-   docker rm -f <stack-id>-<service>-1 …   # container names exactly as listed in 1
-   docker volume rm <stack-id>_<volume> …
-   docker network rm <stack-id>_default
-   ```
-
-   Verify with the three list commands from 1 that nothing with the stack id is
-   left, and that other stacks are still running.
-
-No runtime of its own (no stack id, attach-only, nothing running): skip this
-step and say so in the summary.
-
-## Step 7: Cleanup
-
-Only after develop contains the feature commits:
+**Branch**, only when Step 11 will archive (otherwise the worktree keeps its branch). A worktree
+cannot delete the branch it has checked out, so detach first. A rebased branch no longer matches
+its upstream, so drop the upstream once the base contains it:
 
 ```bash
-git worktree remove <worktree-path>
-git -C <develop-checkout> branch -d <feature-branch>
+git -C <base-checkout> merge-base --is-ancestor <branch> <base>   # must succeed
+git switch --detach
+git branch --unset-upstream <branch>   # only if it has one
+git -C <base-checkout> branch -d <branch>
 ```
 
-- `git worktree remove` refuses while modified or untracked files remain. Only
-  add `--force` once Step 4 confirmed nothing there is worth keeping.
-- Run `branch -d` from the develop checkout: the worktree it targets is gone,
-  and `-d`'s merged check should run against develop. Use `-D` only if the user
-  explicitly allows deleting an unmerged branch.
-- If the folder was already deleted by hand, `git worktree prune` clears the
-  stale registration.
+`-D` only when the user allows deleting an unmerged branch. Confirm with `git branch` that it is
+gone.
 
-Confirm with `git worktree list` and `git branch` that both are gone.
+**Worktree:** archiving the session in Step 11 removes it; do not `git worktree remove` the folder
+this session runs in. Without the desktop app, tell the user to run
+`git -C <base-checkout> worktree remove <worktree-path>` (or `git worktree prune` once the folder
+is gone).
 
-Ignored build folders go with it.
-
-## When the worktree stays
-
-When the close ends for this session and a linked worktree stays (PR or
-upstream kept, non-FF land, user keeps it), delete its rebuildable folders.
-Not while you wait for an answer, not after Step 2's review abort, never in the
-primary checkout. Skip it if `lsof -d cwd | grep -F <worktree-path>` lists a
-process or the worktree's Docker stack is up.
+**When the worktree stays** (PR kept, landing stopped, user keeps it): delete its rebuildable
+folders, but not while you wait for an answer and never in the primary checkout. Skip it if
+`lsof -d cwd | grep -F <worktree-path>` lists a process or its Docker stack is up.
 
 ```bash
 git -C <worktree-path> ls-files -oi --exclude-standard --directory | grep -E '(^|/)(node_modules|target|\.venv|\.next)/$'
 ```
 
-Skip a `target` without a sibling `Cargo.toml` and a `.venv` without a
-lockfile. Delete the rest with `rm -rf "<worktree-path>/<folder>"`.
+Skip a `target` without a sibling `Cargo.toml` and a `.venv` without a lockfile. Delete the rest
+with `rm -rf "<worktree-path>/<folder>"`.
 
-## Step 8: Summary
+## Step 11: Summary, then archive
 
-Use this shape (adapt facts; keep terse):
+Summary, terse, facts adapted:
 
 ```markdown
-Done. Summary:
+**Landed** `<branch>` on `<base>` (`<repo>`): N commits, `<base>` now at `<short-sha>`
+(pushed / M ahead of `origin/<base>`). Actions: … (or: not pushed)
 
-**Rebased into develop** — fast-forwarded `develop` (`<repo>`) to include all
-N `<feature>` commits. `develop` is now at `<short-sha>` (ahead of
-`origin/develop` by M, if applicable).
+**Review:** … (level, findings fixed / left, or why skipped)
+**Docs / issue / PR:** … (or: nothing to do)
+**Cleanup:** branch deleted, Docker stack `<stack-id>` removed / kept because …, files copied …
+**Skipped:** … (one line each)
 
-**Local files to preserve** — …
-
-- …
-- What was correctly not copied (e.g. `.env.local`)
-
-**Cleanup**
-
-- Removed worktree `<worktree-name>` (or: worktree kept, deleted `<folders>`;
-  restore with `bun install` / `cargo build` / `uv sync`)
-- Deleted local branch `<feature>`
-- Docker stack `<stack-id>`: removed containers, volume, network — or what was
-  kept and why
-
-**Note:** … (stashes restored, unrelated develop dirt, etc.)
-
-Continue in `<develop-checkout-path>` on `develop`.
+Continue in `<base-checkout>` on `<base>`.
 ```
+
+Then archive with `archive_session` (`session_id: "self"`, reason "close-worktree: `<branch>`
+landed on `<base>`"), only when every step passed or was skipped for a reason, and the user typed
+`/close-worktree`, asked to archive, or said yes in Step 3. Anything stopped or open → do not
+archive; say what is left.
 
 ## Safety
 
-- No push unless asked.
-- No `--force` push, hard reset, or `git stash drop` / `clear` without explicit
-  confirmation.
-- No deleting remote branches unless asked.
-- Do not copy secrets or worktree-only stack config onto develop.
-- Docker: remove only resources named after this worktree's stack; ask before
-  deleting a volume whose content is not reproducible; never prune globally.
-- Kept worktree: delete only git-ignored rebuildable folders.
-- Stop for human review on dirty trees (after finish-work), related stashes, an
-  upstream/open PR, or non-FF lands.
+- No push, no force push, no hard reset, no deleting remote branches unless asked.
+- No GitHub comment, issue or PR change without a yes.
+- No `git stash drop` or `clear` of a stash this close did not create, without a yes.
+- Never rewrite pushed history while tidying commits.
+- Docker: only resources named after this worktree's stack; never prune globally.
 
 ## Related
 
-skill `finish-work`
+skill `clean-commits` | skill `decision-log` | model policy (`~/.claude/rules/model-policy.md`,
+skill `model-policy-setup`) | skill `user-changelog`

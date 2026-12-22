@@ -28,7 +28,7 @@ Install one skill with `bunx skills add FixMyBerlin/fixmyskills --skill <name> -
 - [fuzz-hardening](skills/fuzz-hardening/): Harden input handling with fast-check fuzz tests in Vitest — attack surface map, harnesses, regressions, CI.
 - [clean-commits](skills/clean-commits/): Checks (`bun run check`), then tidy, squashed commits with FMC commit messages.
 - [unslop-code](skills/unslop-code/): Orchestrated cleanup after LLM work: TS, Zod 4 + GeoJSON, shims, undeployed WIP, location, decision lift, semantic HTML, leftover process.
-- [close-worktree](skills/close-worktree/): Land a worktree feature branch onto `develop`, preserve keepable untracked files, then remove worktree + local branch.
+- [close-worktree](skills/close-worktree/): Wrap up a worktree session: chat, commits, review, docs, issue, land on `develop`/`main`, clean up, archive.
 - [user-changelog](skills/user-changelog/): Weekly end-user release notes from Git (German output in `docs/user-changelog.md`, SHA boundaries).
 - [decision-log](skills/decision-log/): Record weighed decisions (algorithm, threshold, data source, model) in `docs/decisions/` of data science projects; a project opts in with `scripts/setup.sh`.
 - [keystatic-astro](skills/keystatic-astro/): Keystatic + Astro Content Layer — CMS schemas, content collections, glob loaders, MDX blocks, fetched collections.

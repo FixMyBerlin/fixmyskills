@@ -76,4 +76,4 @@ Ping https://github.com/FixMyBerlin/tilda-geo/issues/5678
 
 ## Related
 
-skill `close-worktree` (land worktree → develop; calls this skill if dirty) | skill `unslop-code` (post-LLM cleanup; calls this skill per phase commit) | skill `playwright-skill` | skill `tech-stack` | skill `review-dependabot` | skill `user-changelog`
+skill `close-worktree` (wrap up a worktree session; calls this skill to commit and tidy) | skill `unslop-code` (post-LLM cleanup; calls this skill per phase commit) | skill `playwright-skill` | skill `tech-stack` | skill `review-dependabot` | skill `user-changelog`
