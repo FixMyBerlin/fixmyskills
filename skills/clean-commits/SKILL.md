@@ -1,13 +1,13 @@
 ---
-name: finish-work
+name: clean-commits
 description: >-
-  FMC finish-work workflow: run bun run check, fix failures, commit with a
+  FMC clean-commits workflow: run bun run check, fix failures, commit with a
   user-facing English message by default, and only show a draft when the user
   clearly did not want a commit. Use for finish work, run checks, wrap up, land
   changes, or create commits.
 ---
 
-# Finish work
+# Clean commits
 
 Run in the project root, or in each changed monorepo package (`app/`, `processing/`, etc.).
 
@@ -21,7 +21,7 @@ Run in the project root, or in each changed monorepo package (`app/`, `processin
 
 No-commit intent includes: explicit deferral ("don't commit", "draft only", "message only", "what would the commit be"), check/fix-only asks ("run check", "fix lint", "fix CI" with no wrap-up), review or question-only turns, or the user saying they will commit themselves.
 
-When intent is ambiguous, prefer committing — especially after implementing changes or when the user invoked finish-work to wrap up. When another skill calls finish-work with a stricter commit rule (e.g. user-changelog: commit only on request), that rule wins.
+When intent is ambiguous, prefer committing — especially after implementing changes or when the user invoked clean-commits to wrap up. When another skill calls clean-commits with a stricter commit rule (e.g. user-changelog: commit only on request), that rule wins.
 
 Commit path: `git status`, `git diff`, and `git log -5` in parallel; stage relevant files only; `git commit` via HEREDOC; `git status` to verify.
 

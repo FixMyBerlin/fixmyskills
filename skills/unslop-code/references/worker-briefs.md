@@ -1,6 +1,6 @@
 # Worker briefs (unslop-code)
 
-Orchestrator: paste the matching brief into an implementer subagent (model and effort: see the Models table in [SKILL.md](../SKILL.md)). Paste the explore briefs into `Explore`. Fill `<base>` (`develop` or `main`), repo root, and skill name. Each implementer runs skill `finish-work` for **one** commit when it changed files; skip commit when there is nothing to land.
+Orchestrator: paste the matching brief into an implementer subagent (model and effort: see the Models table in [SKILL.md](../SKILL.md)). Paste the explore briefs into `Explore`. Fill `<base>` (`develop` or `main`), repo root, and skill name. Each implementer runs skill `clean-commits` for **one** commit when it changed files; skip commit when there is nothing to land.
 
 Every brief means the **merge-base** range `<base>...HEAD`, never `<base>` alone. Repo-wide `rg` is discovery only: intersect with `git diff --name-only <base>...HEAD` and work the branch files first.
 
@@ -26,7 +26,7 @@ Remove explicit return types unless the code gets too complex without them. Pref
 
 Stay inside TypeScript — Phase 2 (Zod) runs next and must not have to undo your work. Add no schemas, no `z.infer` aliases, no duplicate GeoJSON interfaces, and no hand-built `{ type: 'Point' as const, … }`. When the root fix is a runtime parse or a GeoJSON helper, keep the `as` with a why-keep and list it for Phase 2.
 
-Then finish-work commit this phase only. Report why-keeps (marking the ones Phase 2 should take) and secondary items.
+Then clean-commits commit this phase only. Report why-keeps (marking the ones Phase 2 should take) and secondary items.
 
 ---
 
@@ -46,7 +46,7 @@ GeoJSON: types from `@types/geojson`, construction via the app's Turf helpers (`
 
 For each site: convert **or** write a one-line why-not. Example target: `src/utils/auth.ts` `tokenFromAuthJson` if present.
 
-Then finish-work commit this phase only. Report conversions, why-nots, and secondary items.
+Then clean-commits commit this phase only. Report conversions, why-nots, and secondary items.
 
 ---
 
@@ -64,7 +64,7 @@ Also flag files that `import { foo }` from a sibling and immediately `export { f
 
 Update all imports to the real module. Delete the shim. We do not want import+export pass-throughs; we want the clean new state. Keep only intentional public barrels. AskUserQuestion if unsure.
 
-Then finish-work commit this phase only.
+Then clean-commits commit this phase only.
 
 ---
 
@@ -82,7 +82,7 @@ Question every legacy/migration/compat path. Confirm it is required. Especially 
 
 Delete shims that exist only because an LLM was cautious. **Keep** on-disk session formats and URL contracts other systems still send. Deploy gate and migration-file squash are Phase 4b — do not keep PR-local extras here. AskUserQuestion when dropping the old path could break existing users.
 
-Then finish-work commit this phase only.
+Then clean-commits commit this phase only.
 
 ---
 
@@ -103,7 +103,7 @@ If deploy status is unknown, stop and propose an AskUserQuestion (files found; w
 
 If not deployed: squash branch-local migrations into the fewest files that express the final schema; delete old-to-new code. If deployed: keep applied migrations; only drop unused code dual-paths.
 
-Then finish-work commit this phase only. Skip when the branch adds no migrations and no old-to-new paths.
+Then clean-commits commit this phase only. Skip when the branch adds no migrations and no old-to-new paths.
 
 ---
 
@@ -119,7 +119,7 @@ Code-review changes to align them with best practices described in skill `<name>
 
 `<name>` is one of: `tech-stack`, `react-dev`, `react-map-gl`, `tanstack-router-conventions`, `zustand-state-management`.
 
-Stay inside that skill's scope. finish-work commit this pass only.
+Stay inside that skill's scope. clean-commits commit this pass only.
 
 ---
 
@@ -137,7 +137,7 @@ Read skill `tanstack-start-conventions` → `app-structure.md` and skill `unslop
 
 Move or delete leftovers. Update imports. No re-export shims. Colocate next to the parent or extract as shared — both are clean. AskUserQuestion when that choice is unclear (both folders + importer list).
 
-Then finish-work commit this phase only. Skip when the branch touches no `components/`.
+Then clean-commits commit this phase only. Skip when the branch touches no `components/`.
 
 ---
 
@@ -151,7 +151,7 @@ Read skill `unslop-code` → `references/decision-lift.md`.
 
 Apply only obvious lifts (parent already has the value; leaf only repeats it). Record decision-lift follow-ups for items that need design. Propose AskUserQuestion text that already includes context (file/route, today, options, what we will do with the answer).
 
-Then finish-work commit this phase only. Skip when the repo has no app tree.
+Then clean-commits commit this phase only. Skip when the repo has no app tree.
 
 ---
 
@@ -170,7 +170,7 @@ Read skill `unslop-code` → `references/semantic-html.md`.
 
 Replace generic wrappers where the meaning is clear. Change families together. Verify each consumer’s outline (one `h1`, no skipped levels, no second `main`). Keep layout-only `div`/`span`. Do not add ARIA as a substitute for a real element.
 
-Then finish-work commit this phase only. Skip when there is no UI TSX.
+Then clean-commits commit this phase only. Skip when there is no UI TSX.
 
 ---
 
@@ -190,7 +190,7 @@ Read skill `unslop-code` → `references/leftover-process.md`. Spawn **only** on
 
 Delete confirmed leftovers that are not everyday/critical. Prove each one is unreferenced first (grep basename and path across imports, `package.json`, CI, Dockerfiles, docs). Keep `README` / `AGENTS.md` / user-changelog / legal text / scripts wired into `package.json` or CI. Never delete a file the branch did not add, and never delete untracked files. AskUserQuestion when a file is referenced from README but not from code/CI.
 
-Then finish-work commit this phase only.
+Then clean-commits commit this phase only.
 
 ---
 
@@ -208,7 +208,7 @@ Read `references/text-pass.md` of skill `unslop-code`. Apply it to comments, JSD
 
 Keep legal/attribution text, intentional German UI copy, and comments that name a MapLibre/React quirk with a link.
 
-Then finish-work commit this phase only.
+Then clean-commits commit this phase only.
 
 ## Verifier (after any phase that committed)
 

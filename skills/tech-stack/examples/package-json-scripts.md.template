@@ -25,7 +25,7 @@ One-off commands run directly — use kebab-case, no colon:
 
 | Script | Role |
 | --- | --- |
-| `check` | finish-work — `--parallel type-check lint format test-run [knip-warn]` |
+| `check` | clean-commits — `--parallel type-check lint format test-run [knip-warn]` |
 | `check-ci` | Read-only CI — `--parallel type-check lint-check format-check test-run` |
 | `check-pre-push` | husky — parallel leaves (e.g. `type-check-deploy`, strict `knip`) |
 

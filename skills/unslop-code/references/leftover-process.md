@@ -31,7 +31,7 @@ If a file might be critical, AskUserQuestion with path + who calls it. Do not de
 
 Before deleting any candidate, prove it is unreferenced: grep the repo for its basename and for its path (imports, `package.json` scripts, CI workflows, Dockerfiles, README, other docs). A file with zero hits outside itself is safe. Anything else is a question, not a delete.
 
-- Unused and obvious: `git rm` in this phase, then let finish-work run the checks
+- Unused and obvious: `git rm` in this phase, then let clean-commits run the checks
 - Referenced from README but not from code/CI: AskUserQuestion (drop file and mention, or keep)
 - Unclear: follow-up; do not guess
 - Never delete a file the branch did not add. Untracked scratch files are the user's, not yours — list them, do not remove them.

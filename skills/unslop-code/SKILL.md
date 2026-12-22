@@ -35,7 +35,7 @@ Workers are the agents from skill `model-policy`: Haiku `high`, so pass no `mode
 
 Keep each worker brief small: split a phase by folder before it gets big. When a Haiku worker returns wrong or shallow work, re-run that one brief as `general-purpose`, `model: sonnet`, `effort: high` and say so in chat. A long worker run that did the work right needs no re-run. The rest of the model and effort policy is the model-policy rule.
 
-Each phase below is its **own** orchestrated unit: explore → implementer → verifier → **separate** skill `finish-work` commit. Do not batch phases into one worker.
+Each phase below is its **own** orchestrated unit: explore → implementer → verifier → **separate** skill `clean-commits` commit. Do not batch phases into one worker.
 
 Copy worker prompts from [references/worker-briefs.md](references/worker-briefs.md).
 
@@ -282,4 +282,4 @@ Running list (orchestrator owns it). Items from Phase 7 that need a real plan: l
 
 ## Related
 
-skill `model-policy` · skill `finish-work` · skill `tech-stack` · skill `react-dev` · skill `react-map-gl` · skill `tanstack-router-conventions` · skill `tanstack-start-conventions` · skill `zustand-state-management` · skill `prisma` · [worker-briefs.md](references/worker-briefs.md) · [typescript.md](references/typescript.md) · [zod-audit.md](references/zod-audit.md) · [undeployed-wip.md](references/undeployed-wip.md) · [component-location.md](references/component-location.md) · [decision-lift.md](references/decision-lift.md) · [semantic-html.md](references/semantic-html.md) · [leftover-process.md](references/leftover-process.md) · [text-pass.md](references/text-pass.md)
+skill `model-policy` · skill `clean-commits` · skill `tech-stack` · skill `react-dev` · skill `react-map-gl` · skill `tanstack-router-conventions` · skill `tanstack-start-conventions` · skill `zustand-state-management` · skill `prisma` · [worker-briefs.md](references/worker-briefs.md) · [typescript.md](references/typescript.md) · [zod-audit.md](references/zod-audit.md) · [undeployed-wip.md](references/undeployed-wip.md) · [component-location.md](references/component-location.md) · [decision-lift.md](references/decision-lift.md) · [semantic-html.md](references/semantic-html.md) · [leftover-process.md](references/leftover-process.md) · [text-pass.md](references/text-pass.md)

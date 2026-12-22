@@ -2,8 +2,8 @@
 name: new-project-setup
 description: >-
   Orchestrate greenfield FixMyBerlin/FMC repo bootstrap: git init, AGPL license,
-  dev tooling, two finish-work commits. Use when scaffolding a new project or
-  onboarding a new repo. Delegates to finish-work and tech-stack — do not
+  dev tooling, two clean-commits commits. Use when scaffolding a new project or
+  onboarding a new repo. Delegates to clean-commits and tech-stack — do not
   duplicate their steps.
 disable-model-invocation: true
 ---
@@ -37,18 +37,18 @@ Present the checklist below; confirm all **ask** items before executing.
 ```
 - [ ] Plan confirmed
 - [ ] git init (if needed)
-- [ ] License → finish-work commit 1
-- [ ] Dev tooling → finish-work commit 2
+- [ ] License → clean-commits commit 1
+- [ ] Dev tooling → clean-commits commit 2
 - [ ] Summary
 ```
 
-| Step        | Do                                                                                                                             | Skill                          |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
-| Git         | `test -d .git \|\| git init`                                                                                                   | —                              |
-| License     | Verbatim AGPL-3.0 as [tilda-geo LICENSE.md](https://github.com/FixMyBerlin/tilda-geo/blob/develop/LICENSE.md); README links it | **finish-work** → commit **1** |
-| Dev tooling | bunfig, oxc, dependabot, tsconfig, vscode when `package.json` exists                                                           | **tech-stack** → commit **2**  |
-| Each commit | Separate commit; never batch                                                                                                   | **finish-work**                |
+| Step        | Do                                                                                                                             | Skill                            |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
+| Git         | `test -d .git \|\| git init`                                                                                                   | —                                |
+| License     | Verbatim AGPL-3.0 as [tilda-geo LICENSE.md](https://github.com/FixMyBerlin/tilda-geo/blob/develop/LICENSE.md); README links it | **clean-commits** → commit **1** |
+| Dev tooling | bunfig, oxc, dependabot, tsconfig, vscode when `package.json` exists                                                           | **tech-stack** → commit **2**    |
+| Each commit | Separate commit; never batch                                                                                                   | **clean-commits**                |
 
-Commit 1 happens before `package.json` exists, so there is no `check` script yet: use finish-work's commit message format only and skip the check.
+Commit 1 happens before `package.json` exists, so there is no `check` script yet: use clean-commits's commit message format only and skip the check.
 
 End with summary: skipped items, follow-ups, two commit SHAs.

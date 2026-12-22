@@ -119,7 +119,7 @@ Short, plain language, for someone new to fuzzing:
 - Open questions / skipped targets and why
 - How to re-run: `bun run test-fuzz`; how to replay a CI failure (seed/path)
 
-Then hand off to skill `finish-work` for checks and the commit (topic usually `Dev`, or the affected area when a user-visible bug was fixed).
+Then hand off to skill `clean-commits` for checks and the commit (topic usually `Dev`, or the affected area when a user-visible bug was fixed).
 
 ## Out of scope
 
@@ -131,4 +131,4 @@ Keep this skill on input handling. Do not pull in during a fuzz run:
 
 ## Related
 
-skill `tech-stack` | skill `tanstack-start-conventions` (server functions, API route validation) | skill `tanstack-router-conventions` (search serialization) | skill `rust-wasm-geo` (differential WASM vs Turf) | skill `prisma` | skill `finish-work`
+skill `tech-stack` | skill `tanstack-start-conventions` (server functions, API route validation) | skill `tanstack-router-conventions` (search serialization) | skill `rust-wasm-geo` (differential WASM vs Turf) | skill `prisma` | skill `clean-commits`
