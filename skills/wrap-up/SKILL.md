@@ -26,6 +26,8 @@ Rules for every step:
   summary in a few words.
 - Use `git -C <path>` instead of `cd` between worktrees.
 - No push unless the user asked for it.
+- A request for only a part ("land this", "bring it on develop") never drops Steps 1 to 5. Only their
+  own rules skip them.
 - On a stop condition, stop and say why.
 
 ## Checklist
@@ -73,9 +75,10 @@ git stash list
     branch is the base. On a feature branch in the primary checkout, do not land; name the branch
     in the summary and say landing needs a worktree session or the user's own merge.
 - **`<range>`:** the commits this session owns. Steps 4, 5 and 6 work on it.
-  - Land: `<base>..HEAD`.
+  - Land: `<base>..HEAD`, plus this session's commits (from the chat) that are already on the base
+    but not pushed (`origin/<base>..<base>`; no `origin/<base>` → none are pushed).
   - Close only: the commits this session made (from the chat), never older than `@{upstream}`.
-    No upstream → `<base>..HEAD`.
+    No upstream → `<base>..HEAD`; on the base itself, all commits this session made.
 - **Nothing to do in git:** the tree is clean and `<range>` is empty. Still run Steps 2 and 3, then
   skip Steps 4 to 9.
 - For Step 3 _(land)_, note whether the branch is pushed (`git ls-remote --heads origin <branch>`
@@ -101,14 +104,18 @@ Anything open → stop. List it and ask whether to finish it first or close anyw
 The user should not have to come back halfway through the close. Collect every decision the close
 needs. Ask them in one ask-question call with at most four questions; merge or drop the least
 important. A dropped question takes the safe default: no GitHub write, keep the remote branch, keep
-the stash, keep the volume, do not archive. Name each in the summary. Nothing to decide → skip this
-step.
+the stash, keep the volume, do not rewrite commits on the base, do not archive. Name each in the
+summary. Nothing to decide → skip this step.
 
 - **Pushed branch** _(land)_: landing rewrites its pushed commits. Offer: "land anyway, delete the
   remote branch", "land anyway, keep it", or stop. Deleting the remote branch while the PR stays
   open makes GitHub close the PR. Delete it only once the base is pushed; else keep it and report.
 - **Open PR** _(land)_: offer to close it after landing with a comment that it landed by rebase, or
   to leave it.
+- **Other sessions' commits on top:** check the commits of `<range>` that are already on the base
+  against `clean-commits` now. Ask only when some need tidying and other sessions' commits lie on top
+  of them. Offer: rewrite, or leave them. Name the branches that must rebase after a rewrite
+  (`git branch --contains <oldest commit to rewrite>`).
 - **Issue:** look for a related issue:
   - `Ping` lines and issue links in commits and chat, and the branch name;
   - `gh issue list --search "<topic>"` in this repo and in `FixMyBerlin/private-issues`.
@@ -133,10 +140,19 @@ Never write to GitHub without a yes from this step or from the user's request.
 ## Step 4: Commits
 
 Run skill `clean-commits`. It commits a dirty tree and tidies the commits in `<range>` (groups,
-fixups, messages). Commits outside `<range>` stay as they are.
+fixups, messages). Commits outside `<range>` keep their content and message.
 
 On a pushed branch, use `origin/<branch>` as the autosquash base, so pushed commits stay as they
 are.
+
+**Commits already on the base.** With other sessions' commits on top, rewrite only after a yes in
+Step 3; without it, a later fix becomes a new commit. To rewrite:
+
+1. Keep the old state as a `backup/` branch and name it in the summary.
+2. Rebuild the history in a temporary worktree. The final tree may differ only by fixes you folded in.
+3. In the base checkout run `git reset --keep <new-tip>`. The base moved since 1 → rebuild on its new
+   tip.
+4. _(land)_ Move this session's branch over: `git rebase --onto <base> <backup-branch>`.
 
 Then go on. Do not stop for the user to read the commits; Step 5 reviews them.
 
@@ -170,7 +186,7 @@ Check `<range>` against the repo's docs:
 - **README and docs** that describe the changed behaviour: check they are still true. They state the
   current decision and its reason, not its history.
 
-Commit doc changes with `clean-commits`.
+Fold doc changes into the commits they belong to with `clean-commits`.
 
 ## Step 7: Land on the base branch _(land)_
 
@@ -375,7 +391,7 @@ git worktree remove <path>
 
 **Other local branches** (checked out nowhere, other than `main` and `develop`: `backup/*`,
 `claude/*`, scratch): delete one when the test passes; otherwise keep and name it. Pushed backups
-stay unless the user asked.
+and the backup from Step 4 stay unless the user asked.
 
 **Delete.** Use `-D`: a branch landed by rebase or squash fails `-d`. Put `<branch>` and its short
 SHA in the summary; that is the only way back (`git branch <branch> <sha>`). Also run
