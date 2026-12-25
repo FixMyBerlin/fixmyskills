@@ -9,6 +9,7 @@ Repo-specific skills (e.g. tilda-geo processing, topic-docs, static datasets, lo
 Install one skill with `bunx skills add FixMyBerlin/fixmyskills --skill <name> -g -a claude-code -y`.
 
 - [model-policy-setup](skills/model-policy-setup/): Once per machine: how the session picks subagent models — Haiku low to Opus high on the coding Pareto line — writes `~/.claude` rule and agents. Then `/model-policy-setup`.
+- [docker-owner-setup](skills/docker-owner-setup/): Once per machine: sessions label the Docker containers and volumes they create with session id and purpose — writes a `~/.claude` rule. Then `/docker-owner-setup`.
 - [new-project-setup](skills/new-project-setup/): Bootstrap a greenfield FMC repo — git, AGPL license, Bun tooling, two clean commits.
 - [tech-stack](skills/tech-stack/): Default FMC stack for geo-heavy React SPAs — tooling, tsconfig, when to use sibling skills.
 - [review-dependabot](skills/review-dependabot/): Review and merge Dependabot PRs — changelog triage, risk tiers, rebase merge.
@@ -106,7 +107,9 @@ bunx skills remove -g                       # interactive picker
 
 ### Machine-level setup
 
-`model-policy-setup`, `osm-pbfs` and `tailwind-plus` configure your machine rather than a project.
+`model-policy-setup`, `docker-owner-setup`, `osm-pbfs` and `tailwind-plus` configure your machine rather than a project.
+
+The two `-setup` skills copy rules into `~/.claude`. Installing or updating a skill does not do that: run `/model-policy-setup` and `/docker-owner-setup` once per machine, and again after their rule changed.
 
 `osm-pbfs` and `tailwind-plus` check their folder first and walk you through setup if it is missing. Paths default to `~/Development/_osm-pbfs` and `~/Development/_tailwind`; override with `OSM_PBFS_DIR` / `TAILWIND_PLUS_DIR`. Ask Tobias for access to the private `tordans/tailwind-plus` repo.
 
