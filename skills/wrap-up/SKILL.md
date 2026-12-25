@@ -447,7 +447,8 @@ Anything stopped or open → do not archive; say what is left. Kept leftovers ar
   under Local leftovers, otherwise with a yes. Never `git worktree remove --force`.
 - No `git stash drop` or `git stash clear` of a stash this close did not create, without a yes.
 - Never rewrite pushed history while tidying commits.
-- Docker: only resources of the stack being cleaned up; never prune globally.
+- Docker: only resources of the stack being cleaned up, and those labelled with this session's id;
+  never prune globally.
 
 ## Related
 
