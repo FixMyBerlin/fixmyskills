@@ -3,7 +3,8 @@ name: tailwind-plus
 description: >-
   Copy UI markup from the local Tailwind Plus and Catalyst workspace instead of inventing it. Use
   when building Tailwind UI (forms, dropdowns, dialogs, tables, navbars, page sections) or when
-  asked for Catalyst or Tailwind Plus.
+  asked for Catalyst or Tailwind Plus. Also for finding a reference UI or theme, such as an SPA with
+  sidebar navigation, with a link to its live preview.
 user-invocable: true
 ---
 
@@ -23,6 +24,25 @@ No output → read [references/setup.md](references/setup.md) first.
 Then read, in that folder, `README.md` (which folders are migrated, the
 conventions) and `tailwindplus-components/README.md` (folder layout, file
 variants).
+
+## Find a reference UI
+
+1. A block or layout ("SPA with a navigation", "table with filters"): read
+   `docs/index-blocks.md`. It goes from the need to the block.
+2. A whole look, or a theme by name: read `docs/index-themes.md`.
+3. Not in the selection: `grep -i "<term>" docs/block-links.tsv` lists every
+   catalog block with its preview link.
+
+Index files missing → update the workspace, see
+[references/setup.md](references/setup.md).
+
+Answer with two or three candidates. For each: the preview link to the block
+itself, not only to the theme's home page; where to look when the link has no
+`#` anchor; and the code path. `tailwindcss.com/plus` links need the user's
+login, the theme demos do not.
+
+`templates/` is local to the maintainer's machine. Code path missing → use the
+demo for the look and a catalog block for the code.
 
 ## Rules
 
