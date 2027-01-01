@@ -2,7 +2,7 @@
 
 A worktree often has its own dev server and Docker Compose project; removing the folder stops
 neither, so clean up before the branch and worktree go. `<worktree-path>` is this session's
-worktree, or another worktree that Local leftovers in Step 10 removes.
+worktree, or a temporary one this session created.
 
 ## 1. Find what belongs to this worktree
 
@@ -35,12 +35,11 @@ For each stack id, list its resources by the project label:
 docker ps -a --filter label=com.docker.compose.project=<stack-id> --format '{{.Names}}\t{{.Status}}'
 docker volume ls --filter label=com.docker.compose.project=<stack-id> --format '{{.Name}}'
 docker network ls --filter label=com.docker.compose.project=<stack-id> --format '{{.Name}}'
-docker system df -v   # volume sizes, for the question in step 3
+docker system df -v   # volume sizes; slow, run only when step 3 has to ask about a volume
 ```
 
 Containers and volumes created outside Compose carry the id of the session that created them (rule
-from skill `docker-owner-setup`). List those of this session. For a leftover worktree, put in the id
-of its session instead, only list them, and name them in the summary; no session found → skip.
+from skill `docker-owner-setup`). List those of this session.
 
 ```bash
 id="${CLAUDE_CODE_HOST_SESSION_ID:-$CLAUDE_CODE_SESSION_ID}"   # this session only
@@ -49,7 +48,7 @@ docker volume ls --filter label=owner.session="$id" --format '{{.Name}}\t{{.Labe
 ```
 
 Also note a dev server started from this worktree: its port and which tool or terminal started it.
-Nothing listed and no dev server: skip this file and say so in the summary.
+Nothing listed and no dev server: skip this file.
 
 ## 2. Leave shared stacks alone
 
@@ -71,9 +70,6 @@ cleanup.
   reference tables, anything the user may still want): ask in Step 3, then act.
 - **Unknown origin** (you did not create the stack and cannot tell): treat it as possibly unique and
   ask.
-
-For a leftover worktree there is nobody to ask: keep the volume and the worktree, and name them in
-the summary.
 
 When you ask, name the stack, the volume size and what would be lost. Offer: "remove", "keep the
 volume, remove containers", "keep everything".

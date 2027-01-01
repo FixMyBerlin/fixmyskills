@@ -22,8 +22,11 @@ Work that should land through a pull request does not use this skill.
 
 Rules for every step:
 
-- Each step decides whether it applies. Skip what does not, and name each skipped step in the
-  summary in a few words.
+- **Only this session.** Look at, clean up and report only its branch and worktree, and the branches,
+  stashes, worktrees, dev servers and Docker resources it created or that clearly relate to its work.
+  Do not test, open or mention anything else, unless it blocks the close or a step asks for it.
+- Each step decides whether it applies. Skip what does not. Name a skipped step in the summary only
+  when the user needs to know, such as a review that did not run.
 - Use `git -C <path>` instead of `cd` between worktrees.
 - No push unless the user asked for it.
 - A request for only a part ("land this", "bring it on develop") never drops Steps 1 to 5. Only their
@@ -42,7 +45,7 @@ Rules for every step:
 - [ ] Step 7: Land on the base branch (land); untracked files
 - [ ] Step 8: Push and watch Actions (only on request)
 - [ ] Step 9: Issue and PR (only what Step 3 approved)
-- [ ] Step 10: Runtime, branch, folders, local leftovers
+- [ ] Step 10: Runtime, branch, folders, related branches and stashes
 - [ ] Step 11: Summary, then archive
 ```
 
@@ -54,7 +57,7 @@ Run in parallel:
 git rev-parse --path-format=absolute --show-toplevel --git-dir --git-common-dir
 git branch --show-current
 git status
-git worktree list --porcelain
+git worktree list
 git branch --format='%(refname:short) %(worktreepath)'
 git stash list
 ```
@@ -84,9 +87,16 @@ git stash list
 - For Step 3 _(land)_, note whether the branch is pushed (`git ls-remote --heads origin <branch>`
   prints a line) and an open PR (`gh pr list --head <branch> --state open`). Skip both lookups on
   the base branch.
-- **Local leftovers:** the porcelain list shows the other worktrees; branches with an empty path
-  are checked out nowhere. Test them for unique work now (Step 10, Local leftovers), so that work
-  can be adopted before Step 5 and gets reviewed and pushed with the rest.
+- **Related branches, stashes and worktrees:** pick them from the lists above and the chat, by name
+  only. Related is:
+  - what this session or its subagents created: `backup/` branches, scratch branches, temporary
+    worktrees, stashes;
+  - on a feature branch also: a branch checked out nowhere whose name contains this branch's name or
+    topic, and a stash whose `WIP on <branch>:` or `On <branch>:` prefix names this branch or a
+    related one. On the base branch, only what this session created counts.
+
+  A branch checked out in a worktree this session did not create is another session's, whatever its
+  name. Unsure → not related.
 
 ## Step 2: Chat settled
 
@@ -126,9 +136,11 @@ summary. Nothing to decide → skip this step.
 
 - **Push and watch:** ask only when the user has not said yet and `.github/workflows` has workflows
   that run on a push of the branch.
-- **Stashes of this branch:** stashes are repo-wide. Attribute each by its `WIP on <branch>:` or
-  `On <branch>:` prefix and `git stash show --stat`. Offer: commit the contents, drop, or keep
+- **Related stashes** (Step 1): see what each holds with
+  `git stash show --stat --include-untracked <stash>`. Offer: commit the contents, drop, or keep
   (stashes survive the worktree removal; name it in the summary).
+- **Related branch with work missing here:** when the chat shows that a branch this session created
+  was never brought over, offer: bring it in now, or keep it.
 - **Leftovers whose fate is unclear:** untracked files when Step 7 applies (not in the primary
   checkout), and a Docker volume that may hold unique data (see `references/runtime-cleanup.md`,
   steps 1 to 3).
@@ -299,7 +311,7 @@ or a quoted heredoc so line breaks survive.
 - **Remote branch** _(land)_: delete it with `git push origin --delete <branch>` only when Step 3
   said so and the base is pushed.
 
-## Step 10: Runtime, branch, folders, local leftovers
+## Step 10: Runtime, branch, folders, related branches and stashes
 
 **Runtime.** Stop and remove the dev server and Docker stack this session started, before the
 branch and worktree go. Follow `references/runtime-cleanup.md`. In Close only mode in the primary
@@ -344,73 +356,31 @@ git -C <worktree-path> ls-files -oi --exclude-standard --directory \
 Skip a `target` without a sibling `Cargo.toml` and a `.venv` without a sibling lockfile. Delete the
 rest with `rm -rf "<worktree-path>/<folder>"`.
 
-**Local leftovers** (both modes). Clean up what this session or an earlier one left in this repo.
-Decide yourself; the user does not track these. Name unique work in the summary.
-
-Never touch:
-
-- the primary checkout, the base checkout, or this session's own checkout,
-- a worktree on `main` or `develop`,
-- the branches `main` and `develop`.
-
-**Test for unique work.** Run it on the leftover's own commit, never on this session's `HEAD`:
-`<ref>` is the branch name, or for a detached worktree the SHA after `HEAD` in
-`git worktree list --porcelain`.
+**Related branches and worktrees** (both modes): those picked in Step 1, plus the backup branch and
+temporary worktree from Step 4. Never the primary or base checkout, this session's own checkout, or
+the branches `main` and `develop`. Test each for work the base does not have; `<ref>` is the branch,
+or the SHA of a detached worktree:
 
 ```bash
 [ "$(git merge-tree --write-tree <base> <ref>)" = "$(git rev-parse '<base>^{tree}')" ]
 ```
 
-- Succeeds → nothing unique. Landed by rebase or squash, or already contained.
-- Fails, by a difference or a conflict → unique work. Keep it.
+- **Succeeds** → nothing unique: delete it. Use `-D`, because a branch landed by rebase or squash
+  fails `-d`. Put its name and short SHA in the summary; that is the only way back
+  (`git branch <branch> <sha>`).
 
-**Other worktrees.** Remove one only when all hold:
+  ```bash
+  git -C <path> status --porcelain --ignored   # notes, results or data in there → keep the worktree
+  git worktree remove <path>   # only one this session created; refused → keep it, never --force
+  git branch -D <branch>
+  ```
 
-1. **Session:** call `list_sessions` with `include_archived: true` and `limit: 200`. Match the
-   worktree path against the `cwd` of each row.
-   - Its session is archived → go on.
-   - No session found → go on only when the path is under `.claude/worktrees/` and no process has
-     its cwd there (the `lsof` line above).
-   - A session that is not archived, even an idle one → keep the worktree, and name it in the
-     summary with a link to the session.
-2. **Commits:** the test above passes.
-3. **Files:** `git -C <path> status --porcelain --ignored`. Rebuildable folders (`node_modules`,
-   `target`, `.venv`, `.next`, `dist`, caches) and env files are fine. Look into everything else;
-   notes, plans, results or local data → keep the worktree and name it.
-4. **Runtime:** run `references/runtime-cleanup.md` with `<path>`. A possibly unique Docker volume
-   → keep the worktree and name the volume.
+- **Fails** → keep it and name it with the reason.
+- Keep pushed backups unless the user asked to delete them, and the Step 4 backup while other
+  branches still have to rebase.
 
-Then remove it and its branch (see Delete below):
-
-```bash
-git worktree remove <path>
-```
-
-- Never `git worktree remove --force`. A refusal or a lock → keep it and name it.
-- Stashes are repo-wide and survive.
-
-**Other local branches** (checked out nowhere, other than `main` and `develop`: `backup/*`,
-`claude/*`, scratch): delete one when the test passes; otherwise keep and name it. Pushed backups
-and the backup from Step 4 stay unless the user asked.
-
-**Delete.** Use `-D`: a branch landed by rebase or squash fails `-d`. Put `<branch>` and its short
-SHA in the summary; that is the only way back (`git branch <branch> <sha>`). Also run
-`git worktree prune` for entries marked `prunable`.
-
-```bash
-git branch -D <branch>
-```
-
-**Adopt unique work** only when all hold, and do it in Step 1 so Steps 4 to 6 cover it:
-
-- it is committed work: at most one or two commits,
-- they cherry-pick cleanly onto this session's `HEAD` (in Land mode it lands with the branch),
-- the project's checks stay green.
-
-Never adopt uncommitted files of another session. Name adopted commits in the summary. Removal
-stays here: the test passes once the adopted commits are on the base.
-
-Kept leftovers do not block archiving; name each with its reason.
+**Related stashes:** do what Step 3 decided. Drop one by its SHA, as in Step 7, because the index may
+have moved.
 
 ## Step 11: Summary, then archive
 
@@ -421,14 +391,14 @@ Summary, terse, facts adapted:
 (pushed / M ahead of `origin/<base>`). Actions: … (or: not pushed)
 
 **Review:** … (level, findings fixed / left, or why skipped)
-**Docs / issue / PR:** … (or: nothing to do)
+**Docs / issue / PR:** …
 **Cleanup:** branch deleted, Docker stack `<stack-id>` removed / kept because …, files copied …
-**Leftovers:** removed worktrees and deleted branches (`<branch>` at `<short-sha>`), adopted
-commits, kept ones with the reason (session link, unique work, volume)
-**Skipped:** … (one line each)
+**Related branches / stashes:** deleted `<branch>` at `<short-sha>`, kept … because …
 
 Continue in `<base-checkout>` on `<base>`.
 ```
+
+Drop every line that has nothing to report.
 
 In Close only mode the first line reads: **Closed** `<branch>` in `<checkout>`: N new commits,
 pushed / M unpushed. Drop the "Continue in" line.
@@ -439,12 +409,13 @@ Then archive with `archive_session` (`session_id: "self"`, reason "wrap-up: `<br
 - every step passed or was skipped for a reason, and
 - the user typed `/wrap-up`, asked to archive, or said yes in Step 3.
 
-Anything stopped or open → do not archive; say what is left. Kept leftovers are not open.
+Anything stopped or open → do not archive; say what is left. Related branches and stashes you kept
+are not open.
 
 ## Safety
 
-- No force push, no hard reset without a yes. `git branch -D` only for branches that pass the test
-  under Local leftovers, otherwise with a yes. Never `git worktree remove --force`.
+- No force push, no hard reset without a yes. `git branch -D` only for related branches that pass
+  the test in Step 10, otherwise with a yes. Never `git worktree remove --force`.
 - No `git stash drop` or `git stash clear` of a stash this close did not create, without a yes.
 - Never rewrite pushed history while tidying commits.
 - Docker: only resources of the stack being cleaned up, and those labelled with this session's id;
