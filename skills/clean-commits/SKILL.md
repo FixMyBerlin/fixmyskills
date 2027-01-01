@@ -50,7 +50,9 @@ A commit holds one change: what a reader would sum up in one `<Topic>: <Desc>` l
 
 - The work is already committed and `check` only changed lint or format of HEAD's change → `git commit --amend --no-edit`. If HEAD was pushed, say that the push now needs `--force-with-lease`. In any other case, ask.
 
-Push only when asked. Never use `--no-verify`. Amend a pushed commit only in the lint/format case above. Do not stage secrets, or dirty files this session did not touch, unless the user asked to commit everything.
+Push only when asked. If the commits to push were not reviewed in this chat (`/code-review` or a review subagent), say so in one sentence, offer a review, and wait for the answer before pushing. Do not ask for trivial changes (copy, a config line, docs only), after the user declined a review, or when a calling skill does its own review.
+
+Never use `--no-verify`. Amend a pushed commit only in the lint/format case above. Do not stage secrets, or dirty files this session did not touch, unless the user asked to commit everything.
 
 ## Commit message
 
